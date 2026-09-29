@@ -2,6 +2,8 @@
 
 繁體中文｜[English](README.en.md)
 
+[![搬家測試](https://github.com/hansai-art/heptabase-to-obsidian/actions/workflows/test.yml/badge.svg)](https://github.com/hansai-art/heptabase-to-obsidian/actions/workflows/test.yml)
+
 把 Heptabase 的白板、卡片、圖片一次完整搬到 Obsidian，搬家前後都能用瀏覽器直接預覽，不用安裝任何軟體。
 
 ![操作示範：把 Heptabase 備份拖進瀏覽器，白板、卡片、圖片立刻出現](docs/images/demo.gif)

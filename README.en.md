@@ -2,6 +2,8 @@
 
 [繁體中文](README.md)｜English
 
+[![搬家測試](https://github.com/hansai-art/heptabase-to-obsidian/actions/workflows/test.yml/badge.svg)](https://github.com/hansai-art/heptabase-to-obsidian/actions/workflows/test.yml)
+
 Move your Heptabase whiteboards, cards and images to Obsidian in one go, and preview everything in a browser before and after the move, with nothing to install.
 
 ![Drag a Heptabase backup into the browser and the whiteboards, cards and images show up](docs/images/demo.gif)
