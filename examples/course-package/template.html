@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我獨自升級！用 ChatGPT 打造一人公司｜離線閱讀版</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand" id="home" title="回到全覽"><span class="logo">升</span><div><b>我獨自升級！用 ChatGPT 打造一人公司</b><small id="count">免安裝離線閱讀</small></div></div>
+  <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="搜尋教材標題或內文（按 / ）" autocomplete="off"><div class="results" id="res"></div></div>
+  <div class="tools">
+    <button class="ib hide-sm" id="zout" title="縮小（-）">－</button><span class="zoomv hide-sm" id="zv">100%</span><button class="ib hide-sm" id="zin" title="放大（+）">＋</button>
+    <button class="ib" id="zfit" title="全覽（0）"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="hide-sm">全覽</span></button>
+    <span class="sep hide-sm"></span>
+    <button class="ib hide-sm" id="reload" title="修改過 MD 後，選這個課程資料夾就能看到最新內容"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>讀取最新 MD</button>
+    <button class="ib" id="theme" title="切換深淺色"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18V3z"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+  <input type="file" id="pick" webkitdirectory directory multiple hidden>
+</header>
+<main class="viewport" id="vp"><div class="board" id="board"></div></main>
+<div class="hint" id="hint">拖曳移動　·　Ctrl＋滾輪或雙指縮放　·　點章節標題放大　·　點卡片閱讀</div>
+<aside class="reader" id="reader" aria-label="閱讀">
+  <div class="rhead"><div class="grow"><div class="crumb" id="rcrumb"></div><h2 id="rtitle"></h2></div>
+    <div class="tools"><button class="ib hide-sm" id="rlocate" title="在白板上找到這張卡片">定位</button><button class="ib hide-sm" id="rprint" title="列印或另存 PDF">列印／PDF</button><button class="ib" id="rclose" title="關閉（Esc）">✕</button></div></div>
+  <div class="rbody" id="rbody"></div>
+  <div class="rfoot"><button id="prev" type="button"></button><button id="next" class="nx" type="button"></button></div>
+</aside>
+<div class="lb" id="lb"><button class="x" id="lbx" type="button">關閉 ✕</button><img id="lbimg" alt=""><div class="lbh">滾輪或雙指縮放　·　拖曳移動　·　雙擊切換原尺寸　·　點背景關閉</div></div>
+<div class="toast" id="toast"></div>
+<script src="assets/viewer/markdown-it.min.js"></script>
+<script src="assets/viewer/content.js"></script>
+<script>/*JS*/</script>
+</body>
+</html>

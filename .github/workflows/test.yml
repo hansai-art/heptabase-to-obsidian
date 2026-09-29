@@ -1,0 +1,29 @@
+name: 搬家測試
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  migrate-demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.8', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 用示範備份搬家
+        run: python scripts/migrate.py examples/demo-backup.zip demo-output
+      - name: 再驗收一次
+        run: python scripts/verify.py demo-output
+      - name: 空資料夾保護
+        shell: bash
+        run: |
+          if python scripts/migrate.py examples/demo-backup.zip demo-output; then
+            echo "應該要拒絕寫入非空資料夾"; exit 1
+          fi

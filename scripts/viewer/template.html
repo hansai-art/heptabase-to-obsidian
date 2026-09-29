@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="Heptabase Offline Viewer">
+<title>{{TITLE}}</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar" aria-label="導覽">
+    <div class="sb-head">
+      <div class="sb-logo">H</div>
+      <div style="min-width:0">
+        <div class="sb-title" id="sb-name"></div>
+        <div class="sb-sub" id="sb-sub"></div>
+      </div>
+    </div>
+    <label class="sb-search">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3.5 3.5"/></svg>
+      <input id="q" type="search" placeholder="搜尋所有卡片與白板（按 /）" autocomplete="off">
+    </label>
+    <div class="sb-tabs" role="tablist">
+      <button class="sb-tab" data-tab="boards" role="tab" aria-selected="true">白板</button>
+      <button class="sb-tab" data-tab="cards" role="tab" aria-selected="false">卡片庫</button>
+    </div>
+    <div class="sb-body">
+      <div id="tree"></div>
+      <div id="libpane" hidden>
+        <div class="lib-tools"><span id="libcount"></span>
+          <select id="libsort" aria-label="排序"><option value="edited">最近編輯</option><option value="created">建立時間</option><option value="title">標題</option></select>
+        </div>
+        <div id="liblist"></div>
+      </div>
+      <div id="results" hidden></div>
+    </div>
+    <div class="sb-foot">
+      <span id="sb-built"></span>
+      <button id="sb-report">查看轉換報告（資料完整度）</button>
+      <div class="row"><button id="sb-open" title="直接讀取 Heptabase 匯出的備份 ZIP">開啟 Heptabase 備份 ZIP…</button><button id="sb-save" hidden title="把目前載入的內容存成可離線開啟的資料夾">另存為離線資料夾…</button></div>
+      <input type="file" id="zipinput" accept=".zip,application/zip" hidden>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <header id="topbar">
+      <button class="tb-btn" id="tb-side" title="側邊欄"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg></button>
+      <div id="crumbs"></div>
+      <button class="tb-btn hide-sm" id="tb-lib" title="卡片庫格狀檢視"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></button>
+      <button class="tb-btn hide-sm" id="tb-lod" title="縮小時顯示大標題"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h12M10 5v11M7 16h6"/></svg></button>
+      <span class="tb-sep hide-sm"></span>
+      <button class="tb-btn" id="tb-out" title="縮小（-）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10h10"/></svg></button>
+      <button class="tb-btn" id="zoomlbl" title="縮放比例">100%</button>
+      <button class="tb-btn" id="tb-in" title="放大（+）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10h10M10 5v10"/></svg></button>
+      <button class="tb-btn" id="tb-fit" title="全覽（0）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+      <span class="tb-sep"></span>
+      <button class="tb-btn" id="tb-theme" title="切換深淺色"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6"/><path d="M10 4a6 6 0 0 0 0 12z" fill="currentColor"/></svg></button>
+    </header>
+    <div id="viewport">
+      <div id="dots"></div>
+      <div id="world"><svg id="edges" xmlns="http://www.w3.org/2000/svg"></svg><div id="objects"></div></div>
+      <div id="hint">拖曳平移 · Ctrl＋滾輪或雙指縮放 · 點卡片閱讀全文 · 按 0 全覽</div>
+    </div>
+    <div id="libview"><div class="lib-grid" id="libgrid"></div></div>
+    <section id="panel" aria-label="卡片內容">
+      <div class="pn-head">
+        <div class="pt" id="pn-title"></div>
+        <button class="tb-btn" id="pn-locate" title="在白板上定位"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg></button>
+        <button class="tb-btn hide-sm" id="pn-wide" title="加寬"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 6 3 10l4 4M13 6l4 4-4 4"/></svg></button>
+        <button class="tb-btn" id="pn-close" title="關閉（Esc）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      </div>
+      <div class="pn-body" id="pn-body"></div>
+    </section>
+  </main>
+</div>
+<div id="drop"><div class="dz">
+  <h2>把 Heptabase 備份 ZIP 拖進來</h2>
+  <p id="drop-msg">在 Heptabase 按 Settings → Backup → Export now，勾選「Include files and images」，把下載的 .zip 拖到這裡。檔案只在你的電腦上讀取，不會上傳。</p>
+  <div class="bar"><i></i></div>
+  <button id="drop-pick">選擇 ZIP 檔…</button> <button id="drop-close" style="background:transparent;color:var(--muted)">取消</button>
+</div></div>
+<div id="lightbox"></div>
+<div id="modal"></div>
+{{DATA_TAG}}
+<script>
+{{JS}}
+</script>
+</body>
+</html>

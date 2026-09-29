@@ -1,0 +1,1401 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="Heptabase Offline Viewer">
+<title>Heptabase 離線白板檢視器</title>
+<style>
+/* Heptabase Offline Viewer — styles */
+:root{
+  --font: "Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;
+  --mono: "JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --radius: 10px;
+  --sidebar-w: 280px;
+  --panel-w: 600px;
+  --topbar-h: 48px;
+}
+:root,[data-theme="light"]{
+  --bg:#f5f5f3; --bg-2:#ececea; --board:#f7f7f5; --dot:#d8d8d4;
+  --card:#ffffff; --card-border:#e2e2de; --card-shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+  --ink:#1f1f1f; --ink-2:#4a4a4a; --muted:#8a8a86; --line:#e3e3df;
+  --accent:#2f7cf6; --accent-soft:rgba(47,124,246,.12);
+  --edge:#9b9b96; --chip:#f0f0ed; --chip-ink:#3b3b3b;
+  --code-bg:#f2f2ef; --quote:#d0d0cb; --mark:#fff2a8;
+  --scroll:#cfcfca;
+}
+[data-theme="dark"]{
+  --bg:#191919; --bg-2:#222222; --board:#1e1e1e; --dot:#2f2f2f;
+  --card:#262626; --card-border:#363636; --card-shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.25);
+  --ink:#e8e8e6; --ink-2:#c4c4c1; --muted:#8d8d89; --line:#333333;
+  --accent:#5b9dff; --accent-soft:rgba(91,157,255,.16);
+  --edge:#6f6f6b; --chip:#333333; --chip-ink:#dcdcda;
+  --code-bg:#2e2e2e; --quote:#4a4a4a; --mark:#5c5213;
+  --scroll:#3d3d3d;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit;color:inherit}
+a{color:var(--accent)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+
+#app{display:flex;height:100vh;width:100vw;position:relative}
+
+/* ---------- Sidebar ---------- */
+#sidebar{width:var(--sidebar-w);flex:none;background:var(--bg-2);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;transition:margin .2s ease}
+body.sidebar-hidden #sidebar{margin-left:calc(-1 * var(--sidebar-w))}
+.sb-head{padding:14px 14px 10px;display:flex;align-items:center;gap:10px}
+.sb-logo{width:26px;height:26px;border-radius:7px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.sb-title{font-weight:650;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-sub{font-size:11px;color:var(--muted)}
+.sb-search{margin:4px 12px 10px;position:relative}
+.sb-search input{width:100%;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 10px 0 30px;outline:none}
+.sb-search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.sb-search svg{position:absolute;left:9px;top:9px;width:16px;height:16px;color:var(--muted)}
+.sb-tabs{display:flex;gap:4px;padding:0 12px 8px}
+.sb-tab{flex:1;height:30px;border-radius:7px;font-size:13px;color:var(--ink-2)}
+.sb-tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--card-shadow)}
+.sb-body{flex:1;overflow:auto;padding:0 8px 12px;min-height:0}
+.sb-foot{padding:10px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.sb-foot button{color:var(--accent);text-align:left;font-size:12px}
+
+.tree-item{display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 8px;border-radius:7px;cursor:pointer;color:var(--ink-2);font-size:13px;line-height:1.35}
+.tree-item:hover{background:var(--card)}
+.tree-item.active{background:var(--accent-soft);color:var(--ink)}
+.tree-item .tw{width:16px;height:16px;flex:none;display:grid;place-items:center;color:var(--muted);border-radius:4px}
+.tree-item .tw:hover{background:var(--bg)}
+.tree-item .tw svg{width:12px;height:12px;transition:transform .15s}
+.tree-item.open>.tw svg{transform:rotate(90deg)}
+.tree-item .ico{width:16px;height:16px;flex:none;color:var(--muted)}
+.tree-item .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-item .cnt{font-size:11px;color:var(--muted)}
+.tree-children{padding-left:14px}
+.tree-children[hidden]{display:none}
+
+.lib-tools{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 8px;font-size:12px;color:var(--muted)}
+.lib-tools select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:12px;padding:2px 4px}
+.lib-item{padding:8px 10px;border-radius:8px;cursor:pointer}
+.lib-item:hover{background:var(--card)}
+.lib-item.active{background:var(--accent-soft)}
+.lib-item .t{font-size:13px;font-weight:550;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-item .s{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lib-item .m{font-size:11px;color:var(--muted);margin-top:2px}
+.lib-item mark{background:var(--mark);color:inherit;border-radius:2px}
+.empty{color:var(--muted);font-size:13px;padding:16px 10px}
+
+/* ---------- Stage ---------- */
+#stage{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+#topbar{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+.tb-btn{height:32px;min-width:32px;padding:0 8px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink-2);font-size:13px}
+.tb-btn:hover{background:var(--bg-2);color:var(--ink)}
+.tb-btn svg{width:18px;height:18px}
+.tb-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+#crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:13px;overflow:hidden;white-space:nowrap}
+#crumbs .c{color:var(--ink-2);cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:320px;padding:4px 6px;border-radius:6px}
+#crumbs .c:hover{background:var(--bg-2)}
+#crumbs .c.cur{color:var(--ink);font-weight:600;cursor:default}
+#crumbs .c.cur:hover{background:none}
+#crumbs .sl{color:var(--muted)}
+#zoomlbl{min-width:52px;font-variant-numeric:tabular-nums}
+
+#viewport{flex:1;position:relative;overflow:hidden;background-color:var(--board);cursor:default;touch-action:none;user-select:none}
+#viewport.grabbing{cursor:grabbing}
+#viewport.space{cursor:grab}
+#dots{position:absolute;inset:0;pointer-events:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world.moving{will-change:transform}
+#edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#objects{position:absolute;left:0;top:0}
+
+/* ---------- Board objects ---------- */
+.obj{position:absolute}
+.o-section{border-radius:14px;background:var(--sec-bg,rgba(128,128,128,.08));border:1px solid var(--sec-bd,rgba(128,128,128,.18))}
+.o-section .sec-label{position:absolute;left:0;bottom:100%;margin-bottom:8px;display:inline-block;max-width:none;padding:.18em .55em;border-radius:.35em;font-weight:700;font-size:max(var(--sec-fs,22px), calc(15px * var(--inv,1)));transform-origin:0 100%;line-height:1.25;background:var(--sec-chip,rgba(128,128,128,.25));color:var(--sec-chip-ink,var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+
+.o-card{background:var(--card-bg,var(--card));border:1px solid var(--card-bd,var(--card-border));border-radius:var(--radius);box-shadow:var(--card-shadow);overflow:hidden;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.o-card:hover{border-color:var(--accent)}
+.o-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--card-shadow)}
+.o-card .cb{padding:14px 18px 18px;height:100%;overflow:hidden;position:relative;color:var(--card-ink,var(--ink))}
+.o-card .cb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--card-bg,var(--card)));pointer-events:none}
+.o-card .cb.fits::after{display:none}
+.o-card .ph{height:100%;display:flex;align-items:flex-start;padding:14px 18px;font-weight:650;font-size:16px;color:var(--card-ink,var(--ink))}
+.o-card.lod .cb{display:none}
+.o-card .lod-title{display:none}
+.o-card.lod .lod-title{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:8%;font-weight:700;font-size:var(--lod-fs,40px);line-height:1.2;color:var(--card-ink,var(--ink));word-break:break-word}
+
+.o-text{color:var(--ink);cursor:default}
+.o-text .doc{font-size:16px}
+.o-image{border-radius:6px;overflow:hidden;cursor:zoom-in;background:var(--card)}
+.o-image img{width:100%;height:100%;object-fit:contain;display:block}
+
+.o-board{background:var(--card);border:1px solid var(--card-border);border-radius:16px;box-shadow:var(--card-shadow);padding:34px 38px;cursor:pointer;overflow:hidden}
+.o-board:hover{border-color:var(--accent)}
+.o-board .bh{display:flex;align-items:center;gap:12px;font-size:31px;font-weight:700;line-height:1.25;color:var(--ink)}
+.o-board .bh svg{width:30px;height:30px;flex:none;color:var(--muted)}
+.o-board .bm{color:var(--muted);font-size:17px;margin:10px 0 24px}
+.o-board .chips{display:flex;flex-wrap:wrap;gap:16px}
+.o-board .chip{width:127px;height:46px;border-radius:10px;background:var(--chip-bg,var(--chip));color:var(--chip-ink);font-size:15px;display:flex;align-items:center;padding:0 14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.o-board .chip span{overflow:hidden;text-overflow:ellipsis}
+
+.o-unknown{border:1.5px dashed var(--muted);border-radius:8px;color:var(--muted);display:grid;place-items:center;font-size:12px;text-align:center;padding:8px}
+.o-card.folded{display:flex;align-items:center}
+.o-card .fold-title{padding:12px 18px;font-weight:700;font-size:16px;line-height:1.4;color:var(--card-ink,var(--ink));word-break:break-word}
+.o-image video{width:100%;height:100%;display:block;background:#000}
+.o-image .missing{height:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.o-chat{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:14px 18px;overflow:hidden}
+.o-chat .chat-h{font-size:12px;font-weight:650;color:var(--accent);margin-bottom:8px}
+.o-chat .doc{font-size:14px}
+.o-web{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius)}
+
+/* drop zone for loading a Heptabase backup zip directly */
+#drop{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,20,20,.72);backdrop-filter:blur(2px)}
+#drop.show{display:flex}
+#drop .dz{border:2px dashed var(--accent);border-radius:18px;padding:40px 48px;max-width:560px;text-align:center;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#drop .dz h2{margin:0 0 8px;font-size:20px}
+#drop .dz p{margin:6px 0;color:var(--muted);font-size:14px}
+#drop .dz .bar{height:6px;border-radius:6px;background:var(--bg-2);overflow:hidden;margin-top:16px;display:none}
+#drop .dz .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#drop.busy .dz .bar{display:block}
+#drop .dz button{margin-top:14px;background:var(--accent);color:#fff;border-radius:8px;padding:8px 16px;font-size:14px}
+.sb-foot .row{display:flex;gap:12px;flex-wrap:wrap}
+
+/* edges */
+.edge{fill:none;stroke:var(--edge-c,var(--edge));stroke-width:var(--ew,2)}
+.edge.dashed{stroke-dasharray:8 6}
+.edge.dotted{stroke-dasharray:2 5;stroke-linecap:round}
+.edge-label{font-size:13px;fill:var(--ink-2);paint-order:stroke;stroke:var(--board);stroke-width:5px}
+
+/* ---------- Document (card content) ---------- */
+.doc{color:inherit;font-size:15px;line-height:1.7;word-wrap:break-word;overflow-wrap:anywhere}
+.doc>*:first-child{margin-top:0}
+.doc h1,.doc h2,.doc h3,.doc h4,.doc h5,.doc h6{line-height:1.35;margin:1.1em 0 .4em;font-weight:700}
+.doc h1{font-size:1.75em}.doc h2{font-size:1.45em}.doc h3{font-size:1.2em}.doc h4,.doc h5,.doc h6{font-size:1.05em}
+.doc .card-title{font-size:1.75em;font-weight:750;line-height:1.3;margin:0 0 .5em}
+.doc p{margin:.25em 0;min-height:1.7em}
+.doc ul,.doc ol{margin:.2em 0;padding-left:1.5em}
+.doc li{margin:.1em 0}
+.doc li>p{margin:0}
+.doc ul.todo{list-style:none;padding-left:.3em}
+.doc ul.todo>li{display:flex;gap:.5em;align-items:flex-start}
+.doc ul.todo input{margin-top:.45em;accent-color:var(--accent)}
+.doc ul.todo li.done>div{color:var(--muted);text-decoration:line-through}
+.doc details{margin:.2em 0}
+.doc details>summary{cursor:pointer;list-style:none;display:flex;gap:.35em;align-items:flex-start}
+.doc details>summary::before{content:"";flex:none;width:0;height:0;margin-top:.55em;border-left:6px solid var(--muted);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+.doc details[open]>summary::before{transform:rotate(90deg)}
+.doc details>summary>*{margin:0}
+.doc details>.tg-body{padding-left:1.3em}
+.doc blockquote{margin:.5em 0;padding:.1em 0 .1em 1em;border-left:3px solid var(--quote);color:var(--ink-2)}
+.doc pre{background:var(--code-bg);border-radius:8px;padding:12px 14px;overflow:auto;font-family:var(--mono);font-size:.85em;line-height:1.55;white-space:pre-wrap}
+.doc code{background:var(--code-bg);border-radius:4px;padding:.1em .35em;font-family:var(--mono);font-size:.88em}
+.doc pre code{background:none;padding:0}
+.doc hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.doc img{max-width:100%;height:auto;border-radius:6px;display:block;margin:.4em 0;cursor:zoom-in}
+.doc figure{margin:.5em 0}
+.doc figcaption{font-size:.85em;color:var(--muted);text-align:center}
+.doc .img-wrap{display:block}
+.doc .img-wrap.al-center img{margin-left:auto;margin-right:auto}
+.doc .img-wrap.al-right img{margin-left:auto}
+.doc table{border-collapse:collapse;margin:.6em 0;width:100%;font-size:.95em}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;text-align:left}
+.doc th{background:var(--bg-2);font-weight:650}
+.doc a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.doc a.card-ref{text-decoration:none;background:var(--accent-soft);padding:0 .35em;border-radius:5px;cursor:pointer}
+.doc .embed-card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:.5em 0;cursor:pointer;background:var(--bg-2)}
+.doc .embed-card .et{font-weight:650}
+.doc .embed-card .es{font-size:.9em;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.doc .math{font-family:"Cambria Math","STIX Two Math",serif;font-style:italic}
+.doc .math.block{display:block;text-align:center;margin:.6em 0}
+.doc .missing{border:1.5px dashed var(--muted);border-radius:8px;padding:12px;color:var(--muted);font-size:.85em;margin:.4em 0}
+.doc .unsupported{border:1px dashed #d9822b;border-radius:8px;padding:8px 10px;margin:.4em 0;font-size:.85em;color:var(--ink-2)}
+.doc .unsupported b{color:#d9822b}
+.doc video,.doc audio,.doc iframe{max-width:100%;border-radius:8px;display:block;margin:.4em 0}
+.doc .file-att{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:.3em 0;text-decoration:none;color:var(--ink)}
+.doc .file-att small{color:var(--muted)}
+.doc mark{border-radius:3px;padding:0 .1em;color:inherit}
+.doc u{text-underline-offset:2px}
+
+/* ---------- Reader panel ---------- */
+#panel{position:absolute;top:0;right:0;bottom:0;width:min(var(--panel-w),100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.14);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;z-index:20}
+#panel.open{transform:none}
+#panel.wide{width:min(1000px,100vw)}
+.pn-head{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:4px;padding:0 8px 0 14px;border-bottom:1px solid var(--line)}
+.pn-head .pt{flex:1;min-width:0;font-size:12px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pn-body{flex:1;overflow:auto;padding:26px 34px 60px}
+.pn-body .doc{font-size:16px}
+.pn-meta{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:grid;gap:12px}
+.pn-meta h4{margin:0 0 6px;font-size:12px;color:var(--ink-2);font-weight:650}
+.pn-meta .links{display:flex;flex-wrap:wrap;gap:6px}
+.pn-meta .links button{font-size:12px;background:var(--bg-2);color:var(--ink-2);padding:4px 10px;border-radius:14px}
+.pn-meta .links button:hover{color:var(--ink);background:var(--accent-soft)}
+
+/* ---------- Library grid view ---------- */
+#libview{position:absolute;inset:var(--topbar-h) 0 0 0;overflow:auto;background:var(--bg);padding:24px;display:none}
+body.mode-lib #libview{display:block}
+body.mode-lib #viewport{visibility:hidden}
+body.mode-lib #tb-in,body.mode-lib #tb-out,body.mode-lib #zoomlbl,body.mode-lib #tb-fit,body.mode-lib #tb-lod{display:none}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.lib-card{background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:var(--card-shadow);height:300px;overflow:hidden;cursor:pointer;position:relative}
+.lib-card:hover{border-color:var(--accent)}
+.lib-card .doc{padding:14px 16px;font-size:12.5px;pointer-events:none}
+.lib-card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,var(--card))}
+
+/* ---------- Lightbox ---------- */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.86);display:none;z-index:50;align-items:center;justify-content:center;cursor:zoom-out}
+#lightbox.open{display:flex}
+#lightbox img{max-width:94vw;max-height:92vh;object-fit:contain;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#lightbox .cap{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#ddd;font-size:12px}
+
+/* ---------- Report modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:40;align-items:center;justify-content:center;padding:16px}
+#modal.open{display:flex}
+#modal .box{background:var(--card);color:var(--ink);border-radius:14px;max-width:760px;width:100%;max-height:86vh;overflow:auto;padding:24px 28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#modal h2{margin:0 0 8px;font-size:20px}
+#modal table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+#modal td,#modal th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+#modal .ok{color:#2e9d57}#modal .warn{color:#d9822b}
+
+/* ---------- Toast / hint ---------- */
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);box-shadow:var(--card-shadow);border-radius:20px;padding:6px 14px;font-size:12px;color:var(--muted);pointer-events:none;opacity:0;transition:opacity .3s}
+#hint.show{opacity:1}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 820px){
+  :root{--sidebar-w:86vw}
+  #sidebar{position:absolute;z-index:30;top:0;bottom:0;left:0;box-shadow:12px 0 32px rgba(0,0,0,.25)}
+  body:not(.sidebar-open) #sidebar{margin-left:calc(-1 * var(--sidebar-w))}
+  body.sidebar-open #sidebar{margin-left:0}
+  #panel{width:100vw}
+  .pn-body{padding:20px 18px 60px}
+  #crumbs .c{max-width:140px}
+  .hide-sm{display:none!important}
+}
+@media print{
+  #sidebar,#topbar,#viewport{display:none}
+  #panel{position:static;transform:none;box-shadow:none;width:auto;border:0}
+  body{overflow:visible}
+}
+
+.doc .vid-embed{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;aspect-ratio:16/9;max-width:100%;border-radius:8px;background:#111 linear-gradient(135deg,#1c1c1c,#0b0b0b);color:#ddd;text-decoration:none;margin:.4em auto}
+.doc .vid-embed .play{width:68px;height:48px;border-radius:12px;background:#e03131;position:relative}
+.doc .vid-embed .play::after{content:"";position:absolute;left:28px;top:14px;border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent}
+.doc .vid-embed .vt{font-size:.8em;color:#aaa}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar" aria-label="導覽">
+    <div class="sb-head">
+      <div class="sb-logo">H</div>
+      <div style="min-width:0">
+        <div class="sb-title" id="sb-name"></div>
+        <div class="sb-sub" id="sb-sub"></div>
+      </div>
+    </div>
+    <label class="sb-search">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3.5 3.5"/></svg>
+      <input id="q" type="search" placeholder="搜尋所有卡片與白板（按 /）" autocomplete="off">
+    </label>
+    <div class="sb-tabs" role="tablist">
+      <button class="sb-tab" data-tab="boards" role="tab" aria-selected="true">白板</button>
+      <button class="sb-tab" data-tab="cards" role="tab" aria-selected="false">卡片庫</button>
+    </div>
+    <div class="sb-body">
+      <div id="tree"></div>
+      <div id="libpane" hidden>
+        <div class="lib-tools"><span id="libcount"></span>
+          <select id="libsort" aria-label="排序"><option value="edited">最近編輯</option><option value="created">建立時間</option><option value="title">標題</option></select>
+        </div>
+        <div id="liblist"></div>
+      </div>
+      <div id="results" hidden></div>
+    </div>
+    <div class="sb-foot">
+      <span id="sb-built"></span>
+      <button id="sb-report">查看轉換報告（資料完整度）</button>
+      <div class="row"><button id="sb-open" title="直接讀取 Heptabase 匯出的備份 ZIP">開啟 Heptabase 備份 ZIP…</button><button id="sb-save" hidden title="把目前載入的內容存成可離線開啟的資料夾">另存為離線資料夾…</button></div>
+      <input type="file" id="zipinput" accept=".zip,application/zip" hidden>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <header id="topbar">
+      <button class="tb-btn" id="tb-side" title="側邊欄"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg></button>
+      <div id="crumbs"></div>
+      <button class="tb-btn hide-sm" id="tb-lib" title="卡片庫格狀檢視"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></button>
+      <button class="tb-btn hide-sm" id="tb-lod" title="縮小時顯示大標題"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h12M10 5v11M7 16h6"/></svg></button>
+      <span class="tb-sep hide-sm"></span>
+      <button class="tb-btn" id="tb-out" title="縮小（-）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10h10"/></svg></button>
+      <button class="tb-btn" id="zoomlbl" title="縮放比例">100%</button>
+      <button class="tb-btn" id="tb-in" title="放大（+）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10h10M10 5v10"/></svg></button>
+      <button class="tb-btn" id="tb-fit" title="全覽（0）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+      <span class="tb-sep"></span>
+      <button class="tb-btn" id="tb-theme" title="切換深淺色"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6"/><path d="M10 4a6 6 0 0 0 0 12z" fill="currentColor"/></svg></button>
+    </header>
+    <div id="viewport">
+      <div id="dots"></div>
+      <div id="world"><svg id="edges" xmlns="http://www.w3.org/2000/svg"></svg><div id="objects"></div></div>
+      <div id="hint">拖曳平移 · Ctrl＋滾輪或雙指縮放 · 點卡片閱讀全文 · 按 0 全覽</div>
+    </div>
+    <div id="libview"><div class="lib-grid" id="libgrid"></div></div>
+    <section id="panel" aria-label="卡片內容">
+      <div class="pn-head">
+        <div class="pt" id="pn-title"></div>
+        <button class="tb-btn" id="pn-locate" title="在白板上定位"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg></button>
+        <button class="tb-btn hide-sm" id="pn-wide" title="加寬"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 6 3 10l4 4M13 6l4 4-4 4"/></svg></button>
+        <button class="tb-btn" id="pn-close" title="關閉（Esc）"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      </div>
+      <div class="pn-body" id="pn-body"></div>
+    </section>
+  </main>
+</div>
+<div id="drop"><div class="dz">
+  <h2>把 Heptabase 備份 ZIP 拖進來</h2>
+  <p id="drop-msg">在 Heptabase 按 Settings → Backup → Export now，勾選「Include files and images」，把下載的 .zip 拖到這裡。檔案只在你的電腦上讀取，不會上傳。</p>
+  <div class="bar"><i></i></div>
+  <button id="drop-pick">選擇 ZIP 檔…</button> <button id="drop-close" style="background:transparent;color:var(--muted)">取消</button>
+</div></div>
+<div id="lightbox"></div>
+<div id="modal"></div>
+
+<script>
+/* Heptabase Offline Viewer — runtime (no dependencies, works from file://) */
+(function(){
+'use strict';
+const PRISTINE = '<!doctype html>\n' + document.documentElement.outerHTML;   // for "save as offline folder"
+const EMPTY = {meta:{title:'Heptabase 離線檢視器'},boards:{},roots:[],cards:{},assets:{},missing:{},media:{},report:{}};
+let D = window.HEPTA || EMPTY;
+
+/* ------------------------------------------------------------------ utils */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const store={get(k){try{return localStorage.getItem('hv:'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('hv:'+k,v)}catch(e){}}};
+const fmtDate = t => { if(!t) return ''; const d=new Date(t); if(isNaN(d)) return ''; return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'); };
+const ICON = {
+  board:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5.5 7.5 3.5l5 2 4.5-2v11l-4.5 2-5-2L3 16.5z"/><path d="M7.5 3.5v11M12.5 5.5v11"/></svg>',
+  card:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/></svg>',
+  chev:'<svg viewBox="0 0 12 12" fill="currentColor"><path d="M4 2.5 8 6l-4 3.5z"/></svg>',
+};
+
+/* -------------------------------------------------------------- colours */
+/* Heptabase stores colours as names; map them per theme. Unknown values that
+   look like CSS colours are used as-is. */
+const PALETTE = {
+  // name: [light card bg, dark card bg, light ink, dark ink, text colour light, text colour dark, highlight light, highlight dark]
+  red:    ['#fde8e7','#4a2523','#1f1f1f','#f1dedd','#d4412f','#ff7b6b','#ffd9d4','#6b2b25'],
+  orange: ['#fdeedd','#4c3320','#1f1f1f','#f3e4d6','#d06a12','#ffa45c','#ffe3c6','#6e4420'],
+  yellow: ['#fdf6d8','#4a4222','#1f1f1f','#f2ecd2','#a8860a','#f2cc4b','#fff1a8','#5c5213'],
+  green:  ['#e3f4e6','#23402b','#1f1f1f','#dcece0','#2e8a4a','#6fd08f','#d3f2da','#244d31'],
+  blue:   ['#e2eefd','#1d3a5c','#1f1f1f','#dde8f6','#2a6fd6','#78adff','#d3e5ff','#1e3f6b'],
+  purple: ['#efe6fb','#3a2a55','#1f1f1f','#e8def6','#7c4dd6','#b596ff','#e6d9ff','#44306a'],
+  pink:   ['#fde6f1','#4d2438','#1f1f1f','#f4dde8','#c93d85','#ff86c0','#ffd6ea','#6a2a4a'],
+  gray:   ['#eeeeec','#333333','#1f1f1f','#e5e5e3','#6b6b67','#a8a8a4','#e6e6e3','#444444'],
+  brown:  ['#f1e8e1','#3f3027','#1f1f1f','#ebe0d8','#8a5a3c','#c9977a','#eadbd0','#4f3a2e'],
+  teal:   ['#dff4f2','#1f403d','#1f1f1f','#d8ecea','#1d8a80','#5fd0c5','#cff0ec','#1f4f4a'],
+};
+PALETTE.black = ['#2b2b2b','#0e0e0e','#f2f2f2','#e8e8e6','#1f1f1f','#6a6a66','#dcdcd8','#3a3a3a'];
+const ALIAS = {grey:'gray',violet:'purple',cyan:'teal',default:null,none:null,'':null,white:null};
+function normColor(c){
+  if(c==null) return null;
+  if(typeof c==='object') c = c.name||c.value||c.color||null;
+  if(c==null) return null;
+  const s=String(c).trim(); const k=s.toLowerCase().replace(/^(color[-_]?|bg[-_]?)/,'').replace(/[-_]?(light|dark|background|bg)$/,'');
+  if(k in ALIAS) return ALIAS[k];
+  if(PALETTE[k]) return k;
+  if(/^(#|rgb|hsl)/i.test(s)) return s;
+  return null;
+}
+function isDark(){return document.documentElement.getAttribute('data-theme')==='dark'}
+function cardColors(c){ const n=normColor(c); if(!n) return null; if(PALETTE[n]){const p=PALETTE[n],d=isDark();return {bg:d?p[1]:p[0],ink:d?p[3]:p[2],bd:d?p[1]:p[0]};} return {bg:n,ink:null,bd:n}; }
+function textColor(c){ const n=normColor(c); if(!n) return null; if(PALETTE[n]) return isDark()?PALETTE[n][5]:PALETTE[n][4]; return n; }
+function hlColor(c){ const n=normColor(c)||'yellow'; if(PALETTE[n]) return isDark()?PALETTE[n][7]:PALETTE[n][6]; return n; }
+function edgeColor(c){ const n=normColor(c); if(!n) return null; if(n==='black') return isDark()?'#5c5c58':'#1f1f1f'; if(PALETTE[n]) return isDark()?PALETTE[n][5]:PALETTE[n][4]; return n; }
+
+/* ------------------------------------------------------ asset resolving */
+let ASSETS = D.assets||{};
+let MISSING = D.missing||{};
+function fileUrl(a){ return (a.fileId && ASSETS[a.fileId]) || assetUrl(a.src||a.url) ; }
+function missingName(a){ const m=a.fileId&&MISSING[a.fileId]; return (m&&m.name) || a.src || a.url || a.fileId; }
+function assetUrl(src){
+  if(!src) return null;
+  if(ASSETS[src]) return ASSETS[src];
+  const clean = String(src).split('?')[0];
+  if(ASSETS[clean]) return ASSETS[clean];
+  const base = decodeURIComponent(clean.split('/').pop()||'');
+  if(ASSETS[base]) return ASSETS[base];
+  if(/^(data:|blob:)/.test(src)) return src;
+  if(!/^[a-z]+:\/\//i.test(src)) return src; // already relative
+  return null; // remote and not archived -> treat as missing (offline mode)
+}
+
+/* ------------------------------------------------ ProseMirror renderer */
+const LIST_ITEM = /^(bullet_list_item|bulletListItem|numbered_list_item|ordered_list_item|orderedListItem|todo_list_item|task_list_item|check_list_item|taskItem|toggle_list_item|toggleListItem)$/;
+function listKind(t){ if(/bullet/i.test(t)) return 'ul'; if(/numbered|ordered/i.test(t)) return 'ol'; if(/todo|task|check/i.test(t)) return 'todo'; if(/toggle/i.test(t)) return 'toggle'; return 'ul'; }
+const unsupportedSeen = new Set();
+
+function renderDoc(doc, opts){
+  opts = opts||{};
+  if(!doc) return '';
+  if(typeof doc==='string'){ try{ doc=JSON.parse(doc);}catch(e){ return '<p>'+esc(doc).replace(/\n/g,'<br>')+'</p>'; } }
+  let nodes = doc.type==='doc' ? (doc.content||[]) : [doc];
+  if(opts.skipTitle && nodes.length && /heading|title/.test(nodes[0].type) && plain(nodes[0]).trim()===String(opts.skipTitle).trim()) nodes = nodes.slice(1);
+  return renderBlocks(nodes, opts);
+}
+function plain(n){ if(!n) return ''; if(n.type==='text') return n.text||''; return (n.content||[]).map(plain).join(n.type==='paragraph'?'':''); }
+
+/* groups consecutive flat list items into proper lists */
+function renderBlocks(nodes, opts){
+  let out=''; let i=0;
+  while(i<nodes.length){
+    const n=nodes[i];
+    if(n && LIST_ITEM.test(n.type)){
+      const kind=listKind(n.type); const group=[];
+      while(i<nodes.length && nodes[i] && LIST_ITEM.test(nodes[i].type) && listKind(nodes[i].type)===kind){ group.push(nodes[i]); i++; }
+      out += renderListGroup(kind, group, opts);
+      continue;
+    }
+    out += renderNode(n, opts); i++;
+  }
+  return out;
+}
+function renderListGroup(kind, items, opts){
+  if(kind==='toggle') return items.map(it=>renderToggle(it,opts)).join('');
+  if(kind==='todo') return '<ul class="todo">'+items.map(it=>{const done=!!(it.attrs&&(it.attrs.checked||it.attrs.done||it.attrs.isChecked)); return '<li class="'+(done?'done':'')+'"><input type="checkbox" disabled'+(done?' checked':'')+'><div>'+renderBlocks(it.content||[],opts)+'</div></li>';}).join('')+'</ul>';
+  const tag = kind==='ol'?'ol':'ul';
+  const start = kind==='ol' && items[0].attrs && (items[0].attrs.order||items[0].attrs.start||items[0].attrs.number);
+  return '<'+tag+(start&&start!==1?' start="'+(+start)+'"':'')+'>'+items.map(it=>{
+    const c=it.content||[];
+    // Heptabase lets any list item be folded: first block stays visible, nested blocks collapse
+    if(it.attrs&&it.attrs.folded&&c.length>1) return '<li><details><summary>'+renderNode(c[0],opts)+'</summary><div class="tg-body">'+renderBlocks(c.slice(1),opts)+'</div></details></li>';
+    return '<li>'+renderBlocks(c,opts)+'</li>';
+  }).join('')+'</'+tag+'>';
+}
+function renderToggle(it, opts){
+  const c = it.content||[]; const head=c[0]; const rest=c.slice(1);
+  const open = !(it.attrs && (it.attrs.folded||it.attrs.collapsed||it.attrs.isFolded));
+  return '<details'+(open?' open':'')+'><summary>'+(head?renderNode(head,opts):'')+'</summary><div class="tg-body">'+renderBlocks(rest,opts)+'</div></details>';
+}
+function alignStyle(a){ const t=a&&(a.textAlign||a.align||a.alignment); return t&&t!=='left'?' style="text-align:'+esc(t)+'"':''; }
+
+function renderNode(n, opts){
+  if(!n) return '';
+  const a=n.attrs||{}; const kids=()=>renderBlocks(n.content||[],opts); const inl=()=>(n.content||[]).map(x=>renderNode(x,opts)).join('');
+  switch(n.type){
+    case 'doc': return kids();
+    case 'text': return renderText(n);
+    case 'paragraph': return '<p'+alignStyle(a)+'>'+inl()+'</p>';
+    case 'title':
+    case 'heading': { const l=clamp(+(a.level||1),1,6); return '<h'+l+alignStyle(a)+'>'+inl()+'</h'+l+'>'; }
+    case 'hard_break': case 'hardBreak': case 'br': return '<br>';
+    case 'bullet_list': case 'bulletList': return '<ul>'+kids()+'</ul>';
+    case 'ordered_list': case 'orderedList': case 'numbered_list': { const s=+(a.order||a.start||1); return '<ol'+(s!==1?' start="'+s+'"':'')+'>'+kids()+'</ol>'; }
+    case 'task_list': case 'taskList': case 'todo_list': return '<ul class="todo">'+(n.content||[]).map(it=>{const done=!!(it.attrs&&(it.attrs.checked||it.attrs.done));return '<li class="'+(done?'done':'')+'"><input type="checkbox" disabled'+(done?' checked':'')+'><div>'+renderBlocks(it.content||[],opts)+'</div></li>';}).join('')+'</ul>';
+    case 'list_item': case 'listItem': return '<li>'+kids()+'</li>';
+    case 'blockquote': case 'quote': return '<blockquote>'+kids()+'</blockquote>';
+    case 'callout': return '<blockquote style="border-left-color:'+esc(textColor(a.color)||'var(--accent)')+'">'+(a.emoji?esc(a.emoji)+' ':'')+kids()+'</blockquote>';
+    case 'code_block': case 'codeBlock': { const lang=(a.params||a.language||'').replace(/!/g,''); return '<pre'+(lang?' data-lang="'+esc(lang)+'"':'')+'><code>'+esc(plain(n))+'</code></pre>'; }
+    case 'horizontal_rule': case 'horizontalRule': case 'divider': return '<hr>';
+    case 'image': return renderImage(a);
+    case 'video': return renderVideo(a);
+    case 'audio': { const u=fileUrl(a); return u?'<audio controls preload="none" src="'+esc(u)+'"></audio>':missing('音訊',missingName(a)); }
+    case 'file': case 'attachment': { const u=fileUrl(a); const name=a.name||a.fileName||a.title||missingName(a)||'附件'; return u?'<a class="file-att" href="'+esc(u)+'" download>📎 '+esc(name)+(a.size?' <small>'+esc(humanSize(a.size))+'</small>':'')+'</a>':missing('附件',name); }
+    case 'embed': {
+      const ot=a.objectType, oid=a.objectId;
+      if(ot==='note'||ot==='card') return renderCardEmbed(oid, opts);
+      if(ot==='whiteboard'){ const b=D.boards[oid]; return '<p><a class="card-ref" data-board="'+esc(b?b.id:'')+'">▦ '+esc(b?b.name:'白板')+'</a></p>'; }
+      const md=(D.media||{})[oid];
+      if(md && (ot==='image'||ot==='video')){
+        const u=md.fileId&&ASSETS[md.fileId];
+        if(u) return ot==='image'?renderImage({fileId:md.fileId,width:a.width,alignment:a.alignment,alt:md.title}):'<figure class="img-wrap al-'+esc(a.alignment||'center')+'"><video controls preload="metadata" src="'+esc(u)+'" style="width:'+esc(sizeVal(a.width)||'100%')+'"></video>'+(md.title?'<figcaption>'+esc(md.title)+'</figcaption>':'')+'</figure>';
+        if(md.link) return linkCard(md.link, md.title);
+        return missing(ot==='image'?'圖片':'影片', md.title);
+      }
+      if(a.src||a.url||a.href) return linkCard(a.src||a.url||a.href, a.title);
+      return missing('嵌入物件（'+(ot||'未知')+'）', oid);
+    }
+    case 'iframe': case 'web_embed': case 'bookmark': return linkCard(a.src||a.url||a.href, a.title);
+    case 'table': return '<table><tbody>'+kids()+'</tbody></table>';
+    case 'table_row': case 'tableRow': return '<tr>'+kids()+'</tr>';
+    case 'table_cell': case 'tableCell': return '<td'+span(a)+'>'+kids()+'</td>';
+    case 'table_header': case 'tableHeader': return '<th'+span(a)+'>'+kids()+'</th>';
+    case 'math_inline': case 'inline_math': case 'mathInline': return '<span class="math">'+esc(a.latex||a.content||plain(n))+'</span>';
+    case 'math_display': case 'math_block': case 'block_math': case 'mathBlock': case 'math': return '<span class="math block">'+esc(a.latex||a.content||plain(n))+'</span>';
+    case 'card': case 'card_embed': case 'cardEmbed': case 'embedded_card': return renderCardEmbed(a.cardId||a.id, opts);
+    case 'mention': {
+      if(a.objectType==='whiteboard'){ const b=D.boards[a.objectId]; return '<a class="card-ref" data-board="'+esc(b?b.id:'')+'">▦ '+esc(b?b.name:'白板')+'</a>'; }
+      return renderCardLink(a.objectId||a.cardId||a.id, a.title||a.label);
+    }
+    case 'card_mention': case 'cardMention': case 'card_link': case 'card_ref': return renderCardLink(a.cardId||a.objectId||a.id, a.title||a.label);
+    case 'whiteboard_mention': case 'whiteboard': case 'whiteboard_embed': { const b=D.boards[a.whiteboardId||a.id||a.objectId]; return '<a class="card-ref" data-board="'+esc(b?b.id:'')+'">▦ '+esc(b?b.name:(a.title||'白板'))+'</a>'; }
+    case 'date': case 'date_mention': return '<span class="card-ref">📅 '+esc(a.date||a.value||plain(n))+'</span>';
+    case 'emoji': return esc(a.emoji||a.native||plain(n));
+    default: {
+      unsupportedSeen.add(n.type);
+      const inner = n.content ? (isInlineList(n.content)?inl():kids()) : (n.text?esc(n.text):'');
+      if(opts.strict===false) return inner;
+      return inner ? '<div data-unknown="'+esc(n.type)+'">'+inner+'</div>' : '<div class="unsupported"><b>未支援的區塊</b>：'+esc(n.type)+'（原始資料已保留在 data.js）</div>';
+    }
+  }
+}
+function isInlineList(c){ return c.every(x=>x && (x.type==='text'||/mention|hard_?break|emoji|math_inline|date/i.test(x.type))); }
+function span(a){ let s=''; if(a.colspan>1) s+=' colspan="'+a.colspan+'"'; if(a.rowspan>1) s+=' rowspan="'+a.rowspan+'"';
+  let st=''; if(a.background||a.backgroundColor){ const n=normColor(a.background||a.backgroundColor); if(n) st+='background:'+hlColor(n)+';'; }
+  if(a.textColor){ const c=textColor(a.textColor); if(c) st+='color:'+c+';'; }
+  const cw=Array.isArray(a.colwidth)&&a.colwidth[0]; if(cw) st+='width:'+(+cw)+'px;';
+  if(st) s+=' style="'+esc(st)+'"'; return s; }
+function linkCard(u, title){ if(!u) return ''; let host=''; try{ host=new URL(u).hostname.replace(/^www\./,''); }catch(e){}
+  const yt=/youtube\.com|youtu\.be|vimeo\.com/.test(host);
+  return '<p><a class="file-att" href="'+esc(u)+'" target="_blank" rel="noopener">'+(yt?'▶':'🔗')+' '+esc(title||u)+(host?' <small>'+esc(host)+(yt?'・需連網播放':'')+'</small>':'')+'</a></p>'; }
+function renderVideo(a){
+  const u=a.fileId&&ASSETS[a.fileId];
+  if(u) return '<figure class="img-wrap al-'+esc(a.alignment||'center')+'"><video controls preload="metadata" src="'+esc(u)+'" style="width:'+esc(sizeVal(a.width)||'100%')+'"></video></figure>';
+  if(a.url){
+    // keep Heptabase's 16:9 player footprint so card layout matches; playback needs the internet
+    let host=''; try{ host=new URL(a.url).hostname.replace(/^www\./,''); }catch(e){}
+    return '<figure class="img-wrap al-'+esc(a.alignment||'center')+'"><a class="vid-embed" href="'+esc(a.url)+'" target="_blank" rel="noopener" style="width:'+esc(sizeVal(a.width)||'100%')+'"><span class="play"></span><span class="vt">'+esc(host||'線上影片')+'・需連網播放</span></a></figure>';
+  }
+  return missing('影片', missingName(a));
+}
+function sizeVal(w){ if(w==null||w==='') return null; if(typeof w==='number') return w<=1?(w*100)+'%':w+'px'; return String(w); }
+function humanSize(b){ b=+b; if(!b) return ''; const u=['B','KB','MB','GB']; let i=0; while(b>=1024&&i<3){b/=1024;i++} return b.toFixed(i?1:0)+' '+u[i]; }
+function missing(kind, src){ return '<div class="missing">⚠︎ '+esc(kind)+'未隨備份附上'+(src?'<br><small>'+esc(String(src).split('/').pop())+'</small>':'')+'</div>'; }
+function renderImage(a){
+  const u=fileUrl(a);
+  if(!u) return missing('圖片',missingName(a));
+  const w=sizeVal(a.width); const al=(a.alignment||a.align||'').toLowerCase();
+  const ar=(+a.originalWidth>0&&+a.originalHeight>0)?'aspect-ratio:'+(+a.originalWidth)+'/'+(+a.originalHeight)+';':'';
+  return '<figure class="img-wrap'+(al?' al-'+esc(al):'')+'"><img loading="lazy" decoding="async" src="'+esc(u)+'" alt="'+esc(a.alt||'')+'" style="'+(w?'width:'+esc(w)+';':'')+ar+'">'+(a.caption?'<figcaption>'+esc(a.caption)+'</figcaption>':'')+'</figure>';
+}
+function renderCardLink(id, fallback){ const c=D.cards[id]; return '<a class="card-ref" data-card="'+esc(id||'')+'">'+esc(c?(c.title||'未命名卡片'):(fallback||'（卡片不在匯出範圍）'))+'</a>'; }
+function renderCardEmbed(id, opts){
+  const c=D.cards[id];
+  if(!c) return '<div class="missing">⚠︎ 內嵌卡片不在匯出範圍</div>';
+  if((opts.depth||0)>=1) return '<p>'+renderCardLink(id)+'</p>';
+  return '<div class="embed-card" data-card="'+esc(id)+'"><div class="et">'+ICON.card.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:4px"')+esc(c.title||'未命名卡片')+'</div><div class="es">'+esc((c.text||'').slice(0,220))+'</div></div>';
+}
+function renderText(n){
+  let h = esc(n.text||'');
+  const marks = (n.marks||[]).slice().sort((x,y)=>(x.type==='link')-(y.type==='link'));
+  for(const m of marks){
+    const a=m.attrs||{};
+    switch(m.type){
+      case 'bold': case 'strong': h='<strong>'+h+'</strong>'; break;
+      case 'italic': case 'em': h='<em>'+h+'</em>'; break;
+      case 'underline': h='<u>'+h+'</u>'; break;
+      case 'strike': case 'strikethrough': case 's': h='<s>'+h+'</s>'; break;
+      case 'code': h='<code>'+h+'</code>'; break;
+      case 'superscript': case 'sup': h='<sup>'+h+'</sup>'; break;
+      case 'subscript': case 'sub': h='<sub>'+h+'</sub>'; break;
+      case 'link': { const href=a.href||a.url||''; const cm=/^heptabase:|card:\/\//.test(href)?href.match(/[0-9a-f-]{36}/):null; if(cm&&D.cards[cm[0]]) h='<a class="card-ref" data-card="'+cm[0]+'">'+h+'</a>'; else h='<a href="'+esc(href)+'" target="_blank" rel="noopener">'+h+'</a>'; break; }
+      case 'color': {
+        // Heptabase: {type:'color', attrs:{type:'text'|'background', color:'green'}}
+        if(a.type==='background'){ h='<mark style="background:'+esc(hlColor(a.color))+'">'+h+'</mark>'; }
+        else { const c=textColor(a.color||a.value); if(c) h='<span style="color:'+esc(c)+'">'+h+'</span>'; }
+        break; }
+      case 'textColor': case 'text_color': case 'font_color': { const c=textColor(a.color||a.value); if(c) h='<span style="color:'+esc(c)+'">'+h+'</span>'; break; }
+      case 'highlight': case 'background': case 'backgroundColor': case 'background_color': case 'mark': h='<mark style="background:'+esc(hlColor(a.color||a.value||a.backgroundColor))+'">'+h+'</mark>'; break;
+      case 'textStyle': { let st=''; if(a.color){const c=textColor(a.color); if(c) st+='color:'+c+';';} if(a.backgroundColor) st+='background:'+hlColor(a.backgroundColor)+';'; if(a.fontSize) st+='font-size:'+a.fontSize+';'; if(st) h='<span style="'+esc(st)+'">'+h+'</span>'; break; }
+      default: unsupportedSeen.add('mark:'+m.type);
+    }
+  }
+  return h;
+}
+
+/* ------------------------------------------------------------ state */
+const S = { board:null, card:null, s:1, tx:0, ty:0, mounted:new Map(), rects:new Map(), els:new Map(), lodOn:store.get('lod')==='1' };
+const vp = $('#viewport'), world=$('#world'), objLayer=$('#objects'), edgeLayer=$('#edges');
+
+/* ------------------------------------------------------------ theme */
+function applyTheme(t){ document.documentElement.setAttribute('data-theme',t); store.set('theme',t); if(S.board) renderBoard(S.board.id,{keepView:true}); if(S.card) openCard(S.card,{noNav:true}); drawDots(); }
+(function initTheme(){ const saved=store.get('theme'); const pref = saved || (D.meta&&D.meta.theme) || (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); document.documentElement.setAttribute('data-theme',pref); })();
+
+/* ------------------------------------------------------------ sidebar */
+function boardStats(b){ const cards=b.objects.filter(o=>o.type==='card').length; const boards=b.objects.filter(o=>o.type==='board').length; return {cards,boards}; }
+function buildTree(){
+  const box=$('#tree'); box.innerHTML='';
+  const seen=new Set();
+  const make=(id,depth)=>{
+    const b=D.boards[id]; if(!b) return null;
+    const wrap=document.createElement('div');
+    const kids=(b.children||[]).filter(k=>D.boards[k]&&!seen.has(k+'@'+id));
+    const row=document.createElement('div'); row.className='tree-item'; row.dataset.board=id;
+    row.innerHTML='<span class="tw">'+(kids.length?ICON.chev:'')+'</span><span class="ico">'+ICON.board+'</span><span class="lbl" title="'+esc(b.name)+'">'+esc(b.name||'未命名白板')+'</span><span class="cnt">'+boardStats(b).cards+'</span>';
+    wrap.appendChild(row);
+    if(kids.length && depth<8){
+      const ch=document.createElement('div'); ch.className='tree-children'; ch.hidden=true;
+      kids.forEach(k=>{seen.add(k+'@'+id); const n=make(k,depth+1); if(n) ch.appendChild(n);});
+      wrap.appendChild(ch);
+      row.querySelector('.tw').addEventListener('click',e=>{e.stopPropagation(); ch.hidden=!ch.hidden; row.classList.toggle('open',!ch.hidden);});
+    }
+    row.addEventListener('click',()=>{ go({board:id}); closeSidebarMobile(); });
+    return wrap;
+  };
+  (D.roots||Object.keys(D.boards)).forEach(id=>{ const n=make(id,0); if(n) box.appendChild(n); });
+  if(!box.children.length) box.innerHTML='<div class="empty">這份匯出沒有白板。</div>';
+}
+function markTree(){
+  $$('#tree .tree-item').forEach(r=>r.classList.toggle('active', S.board && r.dataset.board===S.board.id));
+  // expand ancestors of active board
+  const act=$('#tree .tree-item.active'); let p=act&&act.parentElement;
+  while(p && p.id!=='tree'){ if(p.classList.contains('tree-children')){ p.hidden=false; const r=p.previousElementSibling; if(r) r.classList.add('open'); } p=p.parentElement; }
+}
+let CARD_LIST = Object.values(D.cards);
+function libSorted(){
+  const mode=$('#libsort').value;
+  const arr=CARD_LIST.slice();
+  if(mode==='title') arr.sort((a,b)=>(a.title||'').localeCompare(b.title||'','zh-Hant'));
+  else if(mode==='created') arr.sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+  else arr.sort((a,b)=>String(b.edited||'').localeCompare(String(a.edited||'')));
+  return arr;
+}
+function buildLibrary(){
+  const box=$('#liblist');
+  box.innerHTML = libSorted().map(c=>'<div class="lib-item" data-card="'+esc(c.id)+'"><div class="t">'+esc(c.title||'未命名卡片')+'</div><div class="s">'+esc((c.text||'').slice(0,120))+'</div><div class="m">'+fmtDate(c.edited)+' · '+(c.boards||[]).length+' 張白板</div></div>').join('') || '<div class="empty">沒有卡片。</div>';
+  $('#libcount').textContent = CARD_LIST.length+' 張卡片';
+}
+function setTab(t){
+  $$('.sb-tab').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.tab===t)));
+  $('#tree').hidden = t!=='boards'; $('#libpane').hidden = t!=='cards'; $('#results').hidden=true;
+  store.set('tab',t);
+}
+
+/* ------------------------------------------------------------ search */
+let IDX = [];
+function buildIndex(){ IDX = CARD_LIST.map(c=>({c, t:(c.title||'').toLowerCase(), x:(c.text||'').toLowerCase()})); }
+function search(q){
+  const res=$('#results'); q=q.trim().toLowerCase();
+  if(!q){ res.hidden=true; setTab(store.get('tab')||'boards'); return; }
+  $('#tree').hidden=true; $('#libpane').hidden=true; res.hidden=false;
+  const terms=q.split(/\s+/).filter(Boolean);
+  const hits=[];
+  for(const e of IDX){
+    let score=0, ok=true;
+    for(const t of terms){ const inT=e.t.includes(t), inX=e.x.includes(t); if(!inT&&!inX){ok=false;break;} score+=(inT?10:0)+(inX?1:0); }
+    if(ok) hits.push({e,score});
+  }
+  hits.sort((a,b)=>b.score-a.score);
+  const boards = Object.values(D.boards).filter(b=>terms.every(t=>(b.name||'').toLowerCase().includes(t)));
+  let html='';
+  if(boards.length) html+='<div class="lib-tools"><span>白板 '+boards.length+'</span></div>'+boards.map(b=>'<div class="tree-item" data-board="'+esc(b.id)+'"><span class="ico">'+ICON.board+'</span><span class="lbl">'+hl(b.name,terms)+'</span></div>').join('');
+  html+='<div class="lib-tools"><span>卡片 '+hits.length+'</span></div>';
+  html+=hits.slice(0,200).map(({e})=>'<div class="lib-item" data-card="'+esc(e.c.id)+'"><div class="t">'+hl(e.c.title||'未命名卡片',terms)+'</div><div class="s">'+snippet(e.c.text||'',terms)+'</div></div>').join('') || '<div class="empty">找不到符合的卡片。</div>';
+  res.innerHTML=html;
+}
+function hl(s,terms){ let h=esc(s); for(const t of terms){ if(!t) continue; const re=new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'); h=h.replace(re,m=>'<mark>'+m+'</mark>'); } return h; }
+function snippet(text,terms){ const low=text.toLowerCase(); let i=-1; for(const t of terms){ i=low.indexOf(t); if(i>=0) break; } const st=Math.max(0,i-30); return (st>0?'…':'')+hl(text.slice(st,st+140),terms); }
+
+/* ------------------------------------------------------------ board */
+function objRectFor(o){ const r=S.rects.get(o.id); return r||{x:o.x,y:o.y,w:o.w||320,h:o.h||200}; }
+function boardBounds(b){
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  for(const o of b.objects){ const r=objRectFor(o); x1=Math.min(x1,r.x); y1=Math.min(y1,r.y-(o.type==='section'?60:0)); x2=Math.max(x2,r.x+r.w); y2=Math.max(y2,r.y+r.h); }
+  if(!isFinite(x1)) return {x:0,y:0,w:800,h:600};
+  return {x:x1,y:y1,w:x2-x1,h:y2-y1};
+}
+function renderBoard(id, o){
+  o=o||{};
+  const b=D.boards[id]; if(!b) return;
+  const same = S.board && S.board.id===id;
+  S.board=b; S.mounted.clear(); S.rects.clear(); S.els.clear();
+  objLayer.innerHTML=''; edgeLayer.innerHTML='';
+  document.title = (b.name||'白板')+' · '+(D.meta&&D.meta.title||'Heptabase 離線檢視器');
+  const order={section:0,image:1,text:2,board:2,card:3,unknown:3};
+  const objs=b.objects.slice().sort((p,q)=>(order[p.type]??3)-(order[q.type]??3) || (p.z||0)-(q.z||0));
+  const frag=document.createDocumentFragment();
+  for(const ob of objs){ const el=makeObj(ob); if(el){ frag.appendChild(el); S.els.set(ob.id,el);} }
+  objLayer.appendChild(frag);
+  // measure auto-height objects
+  for(const ob of objs){ const el=S.els.get(ob.id); if(!el) continue; S.rects.set(ob.id,{x:ob.x,y:ob.y,w:ob.w||el.offsetWidth,h:ob.h||el.offsetHeight}); }
+  drawEdges();
+  renderCrumbs(); markTree();
+  if(!(o.keepView&&same)){ fit(false); S.userMoved=false; }
+  else applyTransform();
+  cull();
+}
+function makeObj(o){
+  const el=document.createElement('div'); el.className='obj o-'+o.type; el.dataset.id=o.id;
+  el.style.left=o.x+'px'; el.style.top=o.y+'px';
+  if(o.w) el.style.width=o.w+'px'; if(o.h) el.style.height=o.h+'px';
+  if(o.type==='section'){
+    const cc=cardColors(o.color);
+    const nm=normColor(o.color); const vivid = nm&&PALETTE[nm] ? PALETTE[nm][isDark()?5:4] : (nm||null);
+    if(vivid){ el.style.setProperty('--sec-bg', hexA(vivid, isDark()?.07:.08)); el.style.setProperty('--sec-bd', hexA(vivid, isDark()?.22:.3)); }
+    if(vivid){ el.style.setProperty('--sec-chip', vivid); el.style.setProperty('--sec-chip-ink', nm==='yellow'?'#2a2300':'#fff'); }
+    const lab=document.createElement('div'); lab.className='sec-label'; lab.textContent=o.title||''; if(!o.title) lab.style.display='none';
+    lab.style.setProperty('--sec-fs', clamp(Math.round((o.w||600)/28),16,40)+'px');
+    el.appendChild(lab);
+  } else if(o.type==='card'){
+    const c=D.cards[o.ref]; const cc=cardColors(o.color);
+    if(cc){ el.style.setProperty('--card-bg',cc.bg); el.style.setProperty('--card-bd',cc.bd); if(cc.ink) el.style.setProperty('--card-ink',cc.ink); }
+    if(o.folded){
+      // folded card: Heptabase shows only the (full) title bar
+      el.classList.add('folded'); el.style.height='auto'; el.style.minHeight=(o.fh||62)+'px';
+      el.innerHTML='<div class="fold-title">'+esc(c?(c.title||'未命名卡片'):'（卡片不在匯出範圍）')+'</div>';
+      S.mounted.set(o.id,true);
+    } else {
+      el.innerHTML='<div class="cb"></div><div class="lod-title">'+esc(c?(c.title||'未命名卡片'):'（卡片不在匯出範圍）')+'</div>';
+      el.style.setProperty('--lod-fs', clamp(Math.round((o.w||400)/9),28,90)+'px');
+      if(!o.h) el.style.maxHeight='1400px';
+    }
+  } else if(o.type==='text'){
+    el.innerHTML='<div class="doc">'+renderDoc(o.doc)+'</div>';
+    const tc=textColor(o.color); if(tc) el.style.color=tc;
+    if(o.fontSize) el.firstChild.style.fontSize=o.fontSize+'px';
+    el.style.height='auto'; el.style.minHeight=(o.h||0)+'px';
+  } else if(o.type==='image'){
+    const u=o.src&&(ASSETS[o.src]||o.src);
+    if(o.mtype==='video' && u) el.innerHTML='<video controls preload="metadata" src="'+esc(u)+'"></video>';
+    else el.innerHTML = u?'<img loading="lazy" decoding="async" src="'+esc(u)+'" alt="'+esc(o.name||'')+'">':'<div class="doc" style="padding:10px">'+missing('圖片',o.missing||o.name)+'</div>';
+    const cc=cardColors(o.color); if(cc) el.style.outline='3px solid '+cc.bd;
+  } else if(o.type==='chat'){
+    el.style.height='auto'; el.style.minHeight=(o.h||0)+'px';
+    el.innerHTML='<div class="chat-h">✦ AI 對話'+(o.msgs&&o.msgs[0]&&o.msgs[0].model?'・'+esc(o.msgs[0].model):'')+'</div>'+(o.msgs||[]).map(m=>'<div class="doc">'+renderDoc(m.doc,{depth:1})+'</div>').join('<hr>');
+  } else if(o.type==='web'){
+    el.innerHTML='<div class="doc" style="padding:14px">'+linkCard(o.url,o.title)+'</div>';
+  } else if(o.type==='board'){
+    const sb=D.boards[o.ref];
+    const st=sb?boardStats(sb):{cards:0,boards:0};
+    const chips = sb ? sb.objects.filter(x=>x.type==='card').slice().sort((p,q)=>p.id<q.id?-1:p.id>q.id?1:0).slice(0,64).map(x=>{const c=D.cards[x.ref]; const cc=cardColors(x.color); return '<div class="chip"'+(cc?' style="--chip-bg:'+esc(cc.bg)+'"':'')+'><span>'+esc(c?(c.title||'未命名'):'…')+'</span></div>';}).join('') : '';
+    el.innerHTML='<div class="bh">'+ICON.board+'<span>'+esc(sb?sb.name:(o.title||'白板'))+'</span></div><div class="bm">'+st.cards+' Cards, '+st.boards+' Whiteboards</div><div class="chips">'+chips+'</div>';
+    const cc=cardColors(o.color); if(cc){ el.style.background=cc.bg; el.style.borderColor=cc.bd; }
+  } else {
+    el.className='obj o-unknown'; el.textContent=(o.label||o.type||'物件');
+  }
+  return el;
+}
+function hexA(c,a){ const m=/^#([0-9a-f]{6})$/i.exec(c); if(!m) return c; const n=parseInt(m[1],16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'; }
+function mountCard(o, el){
+  if(S.mounted.has(o.id)) return;
+  const c=D.cards[o.ref]; const cb=el.querySelector('.cb');
+  cb.innerHTML = c ? '<div class="doc">'+(c.title&&!startsWithTitle(c)?'<div class="card-title">'+esc(c.title)+'</div>':'')+renderDoc(c.doc,{depth:1})+'</div>' : '<div class="ph">（卡片不在匯出範圍）</div>';
+  S.mounted.set(o.id,true);
+  if(!o.h){ requestAnimationFrame(()=>{ const r=S.rects.get(o.id); if(r){ r.h=el.offsetHeight; drawEdges(); } }); }
+  else if(cb.scrollHeight<=cb.clientHeight+2) cb.classList.add('fits');
+}
+function startsWithTitle(c){
+  // Heptabase derives a card's title from its first line, so the doc normally already contains it.
+  const d=typeof c.doc==='string'?null:c.doc; const f=d&&d.content&&d.content.find(n=>plain(n).trim()||/image|video/.test(n.type));
+  if(!f) return !(c.title||'').trim();
+  const first=plain(f).trim(), t=(c.title||'').trim();
+  return !t || first===t || first.startsWith(t) || t.startsWith(first) || (f.type==='heading'&&(+(f.attrs||{}).level||1)===1);
+}
+
+/* elbow connectors */
+function drawEdges(){
+  const b=S.board; if(!b) return;
+  const markers=new Map(); let paths='';
+  for(const e of (b.edges||[])){
+    const A=S.rects.get(e.from), B=S.rects.get(e.to); if(!A||!B) continue;
+    const col=edgeColor(e.color)||getComputedStyle(document.documentElement).getPropertyValue('--edge').trim();
+    if(!markers.has(col)) markers.set(col,'mk'+markers.size);
+    const mk=markers.get(col);
+    const d = e.shape==='curve' ? curve(A,B,e) : e.shape==='straight' ? straight(A,B,e) : elbow(A,B,e);
+    const cls='edge'+(/dash/i.test(e.style||'')?' dashed':/dot/i.test(e.style||'')?' dotted':'');
+    const arrowEnd = e.endArrow!==undefined ? e.endArrow : (e.arrow!=='none' && e.arrow!=='start');
+    const arrowStart = e.startArrow!==undefined ? e.startArrow : (e.arrow==='both' || e.arrow==='start');
+    const wmul = e.width ? Math.max(.8,(+e.width)/3) : 1;
+    paths+='<path class="'+cls+'" d="'+d.path+'" style="--edge-c:'+esc(col)+';stroke-width:calc(var(--ew,2) * '+wmul.toFixed(2)+')"'+(arrowEnd?' marker-end="url(#'+mk+')"':'')+(arrowStart?' marker-start="url(#'+mk+'s)"':'')+'/>';
+    if(e.label) paths+='<text class="edge-label" x="'+d.lx+'" y="'+d.ly+'" text-anchor="middle">'+esc(e.label)+'</text>';
+  }
+  let defs='<defs>';
+  markers.forEach((id,col)=>{ defs+='<marker id="'+id+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="'+esc(col)+'"/></marker><marker id="'+id+'s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="'+esc(col)+'"/></marker>'; });
+  defs+='</defs>';
+  edgeLayer.setAttribute('width','1'); edgeLayer.setAttribute('height','1');
+  edgeLayer.innerHTML=defs+paths;
+}
+function sidePoint(R,side){ switch(side){ case 'top':return [R.x+R.w/2,R.y]; case 'bottom':return [R.x+R.w/2,R.y+R.h]; case 'left':return [R.x,R.y+R.h/2]; default:return [R.x+R.w,R.y+R.h/2]; } }
+const NORMAL={top:[0,-1],bottom:[0,1],left:[-1,0],right:[1,0]};
+/* Heptabase stores beginPos/endPos as 'auto' | 'top' | 'bottom' | 'left' | 'right' */
+function pickSides(A,B,e){
+  const acx=A.x+A.w/2, acy=A.y+A.h/2, bcx=B.x+B.w/2, bcy=B.y+B.h/2;
+  const gapX=Math.max(B.x-(A.x+A.w), A.x-(B.x+B.w));
+  const gapY=Math.max(B.y-(A.y+A.h), A.y-(B.y+B.h));
+  const autoH = gapX>=gapY;
+  let s1=(e.fromSide&&e.fromSide!=='auto')?e.fromSide:null, s2=(e.toSide&&e.toSide!=='auto')?e.toSide:null;
+  if(!s1) s1 = s2 ? oppositeFacing(A,B,s2,true) : (autoH ? (bcx>=acx?'right':'left') : (bcy>=acy?'bottom':'top'));
+  if(!s2) s2 = oppositeFacing(B,A,s1,false);
+  return [s1,s2];
+}
+function oppositeFacing(Self,Other,otherSide,isStart){
+  // choose the side of Self that faces Other, preferring the axis of otherSide
+  const sx=Self.x+Self.w/2, sy=Self.y+Self.h/2, ox=Other.x+Other.w/2, oy=Other.y+Other.h/2;
+  const horiz = otherSide==='left'||otherSide==='right';
+  if(horiz) return ox>=sx?'right':'left';
+  return oy>=sy?'bottom':'top';
+}
+function elbow(A,B,e){
+  const [s1,s2]=pickSides(A,B,e);
+  const [x1,y1]=sidePoint(A,s1), [x2,y2]=sidePoint(B,s2);
+  const pts=[[x1,y1]];
+  const stub=24;
+  let cx=x1+NORMAL[s1][0]*stub, cy=y1+NORMAL[s1][1]*stub; pts.push([cx,cy]);
+  const cps=(e.points||[]).filter(p=>p&&p.x!=null&&p.y!=null);
+  if(cps.length){
+    for(const p of cps){
+      if(p.dir==='vertical'){ pts.push([p.x,cy]); cx=p.x; }        // vertical segment located at x
+      else { pts.push([cx,p.y]); cy=p.y; }                          // horizontal segment located at y
+    }
+  }
+  const ex=x2+NORMAL[s2][0]*stub, ey=y2+NORMAL[s2][1]*stub;
+  const endH = s2==='left'||s2==='right';
+  if(!cps.length){
+    const startH = s1==='left'||s1==='right';
+    if(startH && endH){ const mx=(cx+ex)/2; pts.push([mx,cy],[mx,ey]); }
+    else if(!startH && !endH){ const my=(cy+ey)/2; pts.push([cx,my],[ex,my]); }
+    else if(startH){ pts.push([ex,cy]); }
+    else { pts.push([cx,ey]); }
+  } else {
+    if(endH) pts.push([cx,ey]); else pts.push([ex,cy]);
+  }
+  pts.push([ex,ey],[x2,y2]);
+  const clean=pts.filter((p,i)=>i===0||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>0.5);
+  const mid=clean[Math.floor(clean.length/2)];
+  return {path:roundPath(clean,14), lx:mid[0], ly:mid[1]-8};
+}
+function curve(A,B,e){
+  const [s1,s2]=pickSides(A,B,e);
+  const [x1,y1]=sidePoint(A,s1), [x2,y2]=sidePoint(B,s2);
+  const d=Math.max(60, Math.hypot(x2-x1,y2-y1)*0.4);
+  const c1=[x1+NORMAL[s1][0]*d, y1+NORMAL[s1][1]*d], c2=[x2+NORMAL[s2][0]*d, y2+NORMAL[s2][1]*d];
+  return {path:'M'+x1.toFixed(1)+','+y1.toFixed(1)+' C'+c1[0].toFixed(1)+','+c1[1].toFixed(1)+' '+c2[0].toFixed(1)+','+c2[1].toFixed(1)+' '+x2.toFixed(1)+','+y2.toFixed(1), lx:(x1+x2)/2, ly:(y1+y2)/2-8};
+}
+function straight(A,B,e){
+  const [s1,s2]=pickSides(A,B,e); const [x1,y1]=sidePoint(A,s1), [x2,y2]=sidePoint(B,s2);
+  return {path:'M'+x1+','+y1+' L'+x2+','+y2, lx:(x1+x2)/2, ly:(y1+y2)/2-8};
+}
+function roundPath(p,r){
+  let d='M'+p[0][0].toFixed(1)+','+p[0][1].toFixed(1);
+  for(let i=1;i<p.length-1;i++){
+    const [px,py]=p[i-1],[cx,cy]=p[i],[nx,ny]=p[i+1];
+    const l1=Math.hypot(cx-px,cy-py), l2=Math.hypot(nx-cx,ny-cy); const rr=Math.min(r,l1/2,l2/2);
+    if(rr<1){ d+=' L'+cx.toFixed(1)+','+cy.toFixed(1); continue; }
+    const ax=cx-(cx-px)/l1*rr, ay=cy-(cy-py)/l1*rr, bx=cx+(nx-cx)/l2*rr, by=cy+(ny-cy)/l2*rr;
+    d+=' L'+ax.toFixed(1)+','+ay.toFixed(1)+' Q'+cx.toFixed(1)+','+cy.toFixed(1)+' '+bx.toFixed(1)+','+by.toFixed(1);
+  }
+  const l=p[p.length-1]; d+=' L'+l[0].toFixed(1)+','+l[1].toFixed(1); return d;
+}
+
+/* ------------------------------------------------------------ view transform */
+function applyTransform(){
+  world.style.transform='translate('+S.tx+'px,'+S.ty+'px) scale('+S.s+')';
+  edgeLayer.style.setProperty('--ew', Math.max(1.6, 1.3/S.s).toFixed(2));
+  world.style.setProperty('--inv', (1/S.s).toFixed(4));
+  $('#zoomlbl').textContent=Math.round(S.s*100)+'%';
+  drawDots(); scheduleCull();
+}
+let dotsRaf=0;
+function drawDots(){
+  const cv=$('#dots'); if(!cv) return;
+  const step=24*S.s; if(step<7){ cv.style.backgroundImage='none'; return; }
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--dot').trim();
+  const r=Math.max(.8,Math.min(1.6,S.s*1.4));
+  cv.style.backgroundImage='radial-gradient('+col+' '+r+'px, transparent '+(r+.3)+'px)';
+  cv.style.backgroundSize=step+'px '+step+'px';
+  cv.style.backgroundPosition=(S.tx%step)+'px '+(S.ty%step)+'px';
+}
+function zoomAt(f, px, py){
+  S.userMoved=true;
+  const ns=clamp(S.s*f, 0.02, 4); const k=ns/S.s;
+  S.tx = px-(px-S.tx)*k; S.ty = py-(py-S.ty)*k; S.s=ns; applyTransform();
+}
+function fit(animate, rect){
+  const b=S.board; if(!b) return;
+  const R=rect||boardBounds(b); const vw=vp.clientWidth, vh=vp.clientHeight; const pad=rect?60:40;
+  const s=clamp(Math.min((vw-pad*2)/R.w,(vh-pad*2)/R.h), 0.02, rect?1.2:1);
+  const tx=(vw-R.w*s)/2-R.x*s, ty=(vh-R.h*s)/2-R.y*s;
+  if(animate) animateTo(s,tx,ty); else { S.s=s;S.tx=tx;S.ty=ty; applyTransform(); }
+}
+let anim=0;
+function animateTo(s,tx,ty){
+  cancelAnimationFrame(anim); const s0=S.s,x0=S.tx,y0=S.ty; const t0=performance.now(); const dur=380;
+  world.classList.add('moving');
+  const step=t=>{ const k=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-k,3);
+    S.s=s0+(s-s0)*e; S.tx=x0+(tx-x0)*e; S.ty=y0+(ty-y0)*e; applyTransform();
+    if(k<1) anim=requestAnimationFrame(step); else world.classList.remove('moving'); };
+  anim=requestAnimationFrame(step);
+}
+function focusObject(id){
+  const r=S.rects.get(id); if(!r) return;
+  const vw=vp.clientWidth, vh=vp.clientHeight;
+  const panelW = $('#panel').classList.contains('open') && vw>820 ? $('#panel').offsetWidth : 0;
+  const avail=vw-panelW;
+  const s=clamp(Math.min((avail-80)/r.w,(vh-80)/Math.min(r.h,vh/0.5)),0.15,1);
+  const tx=(avail-r.w*s)/2-r.x*s; const ty=Math.max(40, (vh-r.h*s)/2)-r.y*s;
+  animateTo(s,tx,ty);
+}
+
+/* culling + lazy mount + level of detail */
+let cullQueued=false;
+function scheduleCull(){ if(cullQueued) return; cullQueued=true; requestAnimationFrame(()=>{cullQueued=false;cull();}); }
+function cull(){
+  const b=S.board; if(!b) return;
+  const vw=vp.clientWidth, vh=vp.clientHeight; const m=0.6;
+  const x1=(-S.tx - vw*m)/S.s, y1=(-S.ty - vh*m)/S.s, x2=(vw*(1+m)-S.tx)/S.s, y2=(vh*(1+m)-S.ty)/S.s;
+  const lodAt = S.lodOn ? 0.2 : 0;
+  for(const o of b.objects){
+    if(o.type!=='card') continue;
+    const el=S.els.get(o.id); if(!el) continue;
+    const r=S.rects.get(o.id)||o;
+    const vis = r.x < x2 && r.x+(r.w||300) > x1 && r.y < y2 && r.y+(r.h||300) > y1;
+    if(vis) mountCard(o, el);
+    el.classList.toggle('lod', S.s < lodAt);
+  }
+}
+
+/* ------------------------------------------------------------ interactions */
+let drag=null; const pointers=new Map(); let pinch=null; let spaceDown=false;
+vp.addEventListener('pointerdown',e=>{
+  if(e.button!==0 && e.pointerType==='mouse') return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  vp.setPointerCapture(e.pointerId);
+  if(pointers.size===2){ const [a,b]=[...pointers.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y), s:S.s}; drag=null; return; }
+  drag={x:e.clientX,y:e.clientY,tx:S.tx,ty:S.ty,moved:false,target:e.target};
+});
+vp.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch && pointers.size===2){
+    const [a,b]=[...pointers.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); const rect=vp.getBoundingClientRect();
+    const cx=(a.x+b.x)/2-rect.left, cy=(a.y+b.y)/2-rect.top; zoomAt((pinch.s*d/pinch.d)/S.s, cx, cy); return;
+  }
+  if(!drag) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(!drag.moved && Math.hypot(dx,dy)>4){ drag.moved=true; vp.classList.add('grabbing'); world.classList.add('moving'); }
+  if(drag.moved){ S.userMoved=true; S.tx=drag.tx+dx; S.ty=drag.ty+dy; applyTransform(); }
+});
+const endPtr=e=>{
+  pointers.delete(e.pointerId);
+  if(pointers.size<2) pinch=null;
+  if(!drag) return;
+  const d=drag; drag=null; vp.classList.remove('grabbing'); world.classList.remove('moving');
+  if(!d.moved && e.type==='pointerup') activate(d.target, e);
+};
+vp.addEventListener('pointerup',endPtr); vp.addEventListener('pointercancel',endPtr);
+vp.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=vp.getBoundingClientRect(); const px=e.clientX-rect.left, py=e.clientY-rect.top;
+  if(e.ctrlKey||e.metaKey){ zoomAt(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0022)*(Math.abs(e.deltaY)<50?4:1)), px, py); }
+  else { const k=e.deltaMode?30:1; S.tx-=(e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX)*k; S.ty-=(e.shiftKey?0:e.deltaY)*k; applyTransform(); }
+},{passive:false});
+vp.addEventListener('dblclick',e=>{
+  const o=e.target.closest('.obj'); if(o){ const ob=S.board.objects.find(x=>x.id===o.dataset.id); if(ob&&ob.type!=='card'){ focusObject(ob.id); return; } }
+  const rect=vp.getBoundingClientRect(); zoomAt(1.8, e.clientX-rect.left, e.clientY-rect.top);
+});
+function activate(t, e){
+  if(t.closest('.doc a[href]')&&!t.closest('.card-ref')) return;
+  const img=t.closest('img'); const objEl=t.closest('.obj');
+  if(img && objEl && objEl.classList.contains('o-image')){ lightbox(img.src); return; }
+  if(!objEl) { closeCard(); return; }
+  const ob=S.board.objects.find(x=>x.id===objEl.dataset.id); if(!ob) return;
+  if(ob.type==='card'){ go({board:S.board.id, card:ob.ref, inst:ob.id}); }
+  else if(ob.type==='board' && D.boards[ob.ref]){ S.via=S.via||{}; S.via[ob.ref]=S.board.id; go({board:ob.ref}); }
+  else if(ob.type==='section'){ if(t.closest('.sec-label')) focusObject(ob.id); }
+}
+document.addEventListener('keydown',e=>{
+  const typing=/input|textarea|select/i.test(document.activeElement&&document.activeElement.tagName);
+  if(e.key==='Escape'){ if($('#lightbox').classList.contains('open')){closeLightbox();return;} if($('#modal').classList.contains('open')){$('#modal').classList.remove('open');return;} if(typing){document.activeElement.blur();return;} if(S.card){ closeCard(); return; } }
+  if(typing) return;
+  if(e.key==='/'){ e.preventDefault(); $('#q').focus(); return; }
+  if(document.body.classList.contains('mode-lib')) return;
+  const cx=vp.clientWidth/2, cy=vp.clientHeight/2;
+  if(e.key==='='||e.key==='+'){ zoomAt(1.25,cx,cy); }
+  else if(e.key==='-'||e.key==='_'){ zoomAt(0.8,cx,cy); }
+  else if(e.key==='0'||e.key==='1'){ fit(true); }
+  else if(e.key==='ArrowLeft'){ S.tx+=80; applyTransform(); }
+  else if(e.key==='ArrowRight'){ S.tx-=80; applyTransform(); }
+  else if(e.key==='ArrowUp'){ S.ty+=80; applyTransform(); }
+  else if(e.key==='ArrowDown'){ S.ty-=80; applyTransform(); }
+  else if(e.key===' '&&!spaceDown){ spaceDown=true; vp.classList.add('space'); }
+});
+document.addEventListener('keyup',e=>{ if(e.key===' '){ spaceDown=false; vp.classList.remove('space'); } });
+let rzT=0; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(!S.userMoved && S.board && !document.body.classList.contains('mode-lib')) fit(false); scheduleCull(); drawDots(); },120); });
+
+/* delegated clicks for card links anywhere in docs / lists */
+document.addEventListener('click',e=>{
+  const cr=e.target.closest('[data-card]');
+  const inBoard = e.target.closest('#viewport');
+  if(cr && !inBoard){ e.preventDefault(); const id=cr.dataset.card; if(D.cards[id]) go({card:id, reveal:true}); closeSidebarMobile(); return; }
+  const br=e.target.closest('[data-board]');
+  if(br && !inBoard && !br.closest('#tree')){ e.preventDefault(); if(D.boards[br.dataset.board]) go({board:br.dataset.board}); closeSidebarMobile(); return; }
+  const img=e.target.closest('.doc img');
+  if(img && !inBoard){ lightbox(img.src, img.alt); }
+});
+
+/* ------------------------------------------------------------ reader panel */
+function openCard(id, o){
+  o=o||{};
+  const c=D.cards[id]; if(!c) return;
+  S.card=id;
+  const panel=$('#panel');
+  $('#pn-title').textContent = (c.boards||[]).map(b=>D.boards[b]&&D.boards[b].name).filter(Boolean).slice(0,1).join('') || '卡片';
+  const boards=(c.boards||[]).filter(b=>D.boards[b]);
+  const links=(c.links||[]).filter(x=>D.cards[x]);
+  const back=(c.backlinks||[]).filter(x=>D.cards[x]);
+  let meta='<div class="pn-meta">';
+  meta+='<div>建立 '+(fmtDate(c.created)||'—')+'　·　最後編輯 '+(fmtDate(c.edited)||'—')+'</div>';
+  if(boards.length) meta+='<div><h4>出現在 '+boards.length+' 張白板</h4><div class="links">'+boards.map(b=>'<button data-goto-board="'+esc(b)+'">▦ '+esc(D.boards[b].name)+'</button>').join('')+'</div></div>';
+  if(links.length) meta+='<div><h4>連到 '+links.length+' 張卡片</h4><div class="links">'+links.map(x=>'<button data-card="'+esc(x)+'">'+esc(D.cards[x].title||'未命名')+'</button>').join('')+'</div></div>';
+  if(back.length) meta+='<div><h4>被 '+back.length+' 張卡片引用</h4><div class="links">'+back.map(x=>'<button data-card="'+esc(x)+'">'+esc(D.cards[x].title||'未命名')+'</button>').join('')+'</div></div>';
+  if(c.tags&&c.tags.length) meta+='<div><h4>標籤</h4><div class="links">'+c.tags.map(t=>'<button disabled># '+esc(t)+'</button>').join('')+'</div></div>';
+  meta+='</div>';
+  $('#pn-body').innerHTML='<div class="doc">'+(c.title&&!startsWithTitle(c)?'<h1 class="card-title">'+esc(c.title)+'</h1>':'')+renderDoc(c.doc)+'</div>'+meta;
+  $('#pn-body').scrollTop=0;
+  panel.classList.add('open');
+  $$('.o-card.sel').forEach(x=>x.classList.remove('sel'));
+  if(S.board){ for(const ob of S.board.objects){ if(ob.type==='card'&&ob.ref===id){ const el=S.els.get(ob.id); if(el) el.classList.add('sel'); } } }
+  $$('.lib-item').forEach(x=>x.classList.toggle('active',x.dataset.card===id));
+}
+function closeCard(){ if(!S.card) return; S.card=null; $('#panel').classList.remove('open'); $$('.o-card.sel').forEach(x=>x.classList.remove('sel')); setHash(); }
+$('#pn-close').addEventListener('click',closeCard);
+$('#pn-wide').addEventListener('click',()=>$('#panel').classList.toggle('wide'));
+$('#pn-locate').addEventListener('click',()=>{ if(S.card) go({card:S.card, reveal:true, force:true}); });
+$('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-goto-board]'); if(b){ go({board:b.dataset.gotoBoard, card:S.card, reveal:true}); } });
+
+/* ------------------------------------------------------------ lightbox */
+function lightbox(src, cap){ const lb=$('#lightbox'); lb.innerHTML='<img src="'+esc(src)+'" alt="">'+(cap?'<div class="cap">'+esc(cap)+'</div>':''); lb.classList.add('open'); }
+function closeLightbox(){ $('#lightbox').classList.remove('open'); }
+$('#lightbox').addEventListener('click',closeLightbox);
+
+/* ------------------------------------------------------------ breadcrumbs */
+function reachesHome(id, seen){ const home=D.meta&&D.meta.home; if(!home) return false; if(id===home) return true; seen=seen||new Set(); if(seen.has(id)) return false; seen.add(id); return ((D.boards[id]||{}).parents||[]).some(p=>reachesHome(p,seen)); }
+function parentChain(id){ const chain=[id]; let cur=id; const seen=new Set([id]); while(true){ const b=D.boards[cur]; const ps=(b&&b.parents)||[]; const p=(S.via&&S.via[cur]&&ps.includes(S.via[cur]))?S.via[cur]:(ps.find(x=>reachesHome(x))||ps[0]); if(!p||seen.has(p)) break; chain.unshift(p); seen.add(p); cur=p; } return chain; }
+function renderCrumbs(){
+  const box=$('#crumbs');
+  if(document.body.classList.contains('mode-lib')){ box.innerHTML='<span class="c cur">卡片庫</span>'; return; }
+  if(!S.board){ box.innerHTML=''; return; }
+  const ch=parentChain(S.board.id);
+  box.innerHTML=ch.map((id,i)=>'<span class="c'+(i===ch.length-1?' cur':'')+'" data-crumb="'+esc(id)+'" title="'+esc(D.boards[id].name)+'">'+esc(D.boards[id].name||'白板')+'</span>').join('<span class="sl">/</span>');
+}
+$('#crumbs').addEventListener('click',e=>{ const c=e.target.closest('[data-crumb]'); if(c&&!c.classList.contains('cur')) go({board:c.dataset.crumb}); });
+
+/* ------------------------------------------------------------ library grid view */
+function renderLibGrid(){
+  const g=$('#libgrid'); const arr=libSorted();
+  g.innerHTML=arr.map(c=>'<div class="lib-card" data-card="'+esc(c.id)+'"><div class="doc">'+(c.title&&!startsWithTitle(c)?'<div class="card-title" style="font-size:1.35em">'+esc(c.title)+'</div>':'')+renderDoc(c.doc,{depth:1})+'</div></div>').join('');
+}
+
+/* ------------------------------------------------------------ routing */
+function setHash(){
+  let h='#';
+  if(document.body.classList.contains('mode-lib')) h+='/lib';
+  else if(S.board) h+='/b/'+S.board.id;
+  if(S.card) h+='/c/'+S.card;
+  if(location.hash!==h){ history.replaceState(null,'',h); }
+}
+function go(t){
+  t=t||{};
+  if(t.lib){ document.body.classList.add('mode-lib'); renderLibGrid(); renderCrumbs(); if(t.card) openCard(t.card); setHash(); return; }
+  document.body.classList.remove('mode-lib');
+  let boardId=t.board;
+  if(!boardId && t.card){
+    const c=D.cards[t.card];
+    if(S.board && S.board.objects.some(o=>o.type==='card'&&o.ref===t.card)) boardId=S.board.id;
+    else if(c && c.boards && c.boards.length) boardId=c.boards[0];
+    else boardId=S.board?S.board.id:null;
+  }
+  if(boardId && (!S.board || S.board.id!==boardId)) renderBoard(boardId);
+  if(t.card){ openCard(t.card); if(t.reveal && S.board){ const inst=S.board.objects.find(o=>o.type==='card'&&o.ref===t.card); if(inst) setTimeout(()=>focusObject(inst.id),30); } }
+  else closeCard();
+  setHash();
+}
+function fromHash(){
+  const h=location.hash.replace(/^#/,'');
+  const m={}; const parts=h.split('/').filter(Boolean);
+  for(let i=0;i<parts.length;i++){ if(parts[i]==='b') m.board=parts[++i]; else if(parts[i]==='c') m.card=parts[++i]; else if(parts[i]==='lib') m.lib=true; }
+  if(m.board && !D.boards[m.board]) delete m.board;
+  if(m.card && !D.cards[m.card]) delete m.card;
+  return m;
+}
+window.addEventListener('hashchange',()=>{ const m=fromHash(); if(m.board||m.card||m.lib) go(Object.assign({reveal:!!m.card},m)); });
+
+/* ------------------------------------------------------------ chrome */
+function closeSidebarMobile(){ if(window.innerWidth<=820) document.body.classList.remove('sidebar-open'); }
+$('#tb-side').addEventListener('click',()=>{ if(window.innerWidth<=820) document.body.classList.toggle('sidebar-open'); else document.body.classList.toggle('sidebar-hidden'); setTimeout(()=>{scheduleCull();},250); });
+$('#tb-fit').addEventListener('click',()=>fit(true));
+$('#tb-in').addEventListener('click',()=>zoomAt(1.25,vp.clientWidth/2,vp.clientHeight/2));
+$('#tb-out').addEventListener('click',()=>zoomAt(0.8,vp.clientWidth/2,vp.clientHeight/2));
+$('#tb-theme').addEventListener('click',()=>applyTheme(isDark()?'light':'dark'));
+$('#tb-lod').addEventListener('click',()=>{ S.lodOn=!S.lodOn; store.set('lod',S.lodOn?'1':'0'); $('#tb-lod').setAttribute('aria-pressed',String(S.lodOn)); cull(); });
+$('#tb-lod').setAttribute('aria-pressed',String(S.lodOn));
+$('#tb-lib').addEventListener('click',()=>{ if(document.body.classList.contains('mode-lib')) go({board:S.board?S.board.id:(D.roots||[])[0]}); else go({lib:true}); });
+$$('.sb-tab').forEach(b=>b.addEventListener('click',()=>{ $('#q').value=''; setTab(b.dataset.tab); }));
+$('#libsort').addEventListener('change',()=>{ buildLibrary(); if(document.body.classList.contains('mode-lib')) renderLibGrid(); });
+let qT=0; $('#q').addEventListener('input',e=>{ clearTimeout(qT); qT=setTimeout(()=>search(e.target.value),120); });
+$('#results').addEventListener('click',e=>{ const b=e.target.closest('[data-board]'); if(b){ go({board:b.dataset.board}); closeSidebarMobile(); } });
+$('#libpane').addEventListener('click',()=>{});
+$('#sb-report').addEventListener('click',showReport);
+function showReport(){
+  const r=D.report||{}; const m=$('#modal');
+  const rows=(r.counts||[]).map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.output)+'</td><td class="'+(x.ok?'ok':'warn')+'">'+(x.ok?'✓ 一致':'⚠︎ 請看下方')+'</td></tr>').join('');
+  const issues=(r.issues||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
+  const unsup=[...unsupportedSeen];
+  m.innerHTML='<div class="box"><h2>轉換報告</h2><p style="color:var(--muted);font-size:13px;margin:0">來源：'+esc(D.meta&&D.meta.source||'')+'<br>產生時間：'+esc(D.meta&&D.meta.builtAt||'')+'</p><table><thead><tr><th>項目</th><th>來源</th><th>輸出</th><th>狀態</th></tr></thead><tbody>'+rows+'</tbody></table>'+(issues?'<h3 style="font-size:15px">需要注意</h3><ul style="font-size:13px">'+issues+'</ul>':'<p class="ok">沒有發現遺失或未支援的內容。</p>')+(unsup.length?'<p class="warn" style="font-size:13px">本次瀏覽遇到未支援的節點：'+esc(unsup.join(', '))+'</p>':'')+'<p style="font-size:12px;color:var(--muted)">完整原始 JSON 保存在 data.js，任何未支援的格式都不會被刪除，之後更新檢視器即可重新顯示。</p><div style="text-align:right"><button class="tb-btn" style="background:var(--accent);color:#fff" onclick="this.closest(\'#modal\').classList.remove(\'open\')">關閉</button></div></div>';
+  m.classList.add('open');
+}
+$('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') e.currentTarget.classList.remove('open'); });
+
+/* ------------------------------------------------------------ boot */
+function setData(nd){
+  D=nd; ASSETS=D.assets||{}; MISSING=D.missing||{}; CARD_LIST=Object.values(D.cards||{}); buildIndex();
+  S.board=null; S.card=null; S.via={}; unsupportedSeen.clear();
+  objLayer.innerHTML=''; edgeLayer.innerHTML=''; $('#panel').classList.remove('open');
+}
+function boot(){
+  if(!Object.keys(D.boards).length && !CARD_LIST.length){ showDrop(true); return; }
+  $('#sb-name').textContent = D.meta&&D.meta.title || 'Heptabase 離線檢視器';
+  $('#sb-sub').textContent = (Object.keys(D.boards).length)+' 張白板 · '+CARD_LIST.length+' 張卡片';
+  $('#sb-built').textContent = (D.meta&&D.meta.exportedAt?'資料匯出於 '+fmtDate(D.meta.exportedAt):'');
+  buildTree(); buildLibrary(); setTab(store.get('tab')||'boards');
+  const m=fromHash();
+  if(m.lib) go(Object.assign({},m));
+  else if(m.board||m.card) go(Object.assign({reveal:!!m.card},m));
+  else { const first=(D.meta&&D.meta.home)||(D.roots||[])[0]||Object.keys(D.boards)[0]; if(first) go({board:first}); else go({lib:true}); }
+  const hint=$('#hint'); if(matchMedia('(pointer:coarse)').matches) hint.textContent='拖曳平移 · 雙指縮放 · 點卡片閱讀全文'; if(!store.get('hinted')){ hint.classList.add('show'); setTimeout(()=>hint.classList.remove('show'),5200); store.set('hinted','1'); }
+  $('#sb-save').hidden = !LIVE;
+}
+/* ------------------------------------------------------------ load a Heptabase backup .zip directly (no install) */
+let LIVE = null;   // {file, assetEnt:{fileId: zipEntry}} when the data came from a dropped zip
+const UUID_G = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig;
+
+async function readZipDir(file){
+  const tailLen = Math.min(file.size, 65557 + 22);
+  const buf = new DataView(await file.slice(file.size - tailLen).arrayBuffer());
+  let e = -1;
+  for(let i = buf.byteLength - 22; i >= 0; i--) if(buf.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  if(e < 0) throw new Error('這個檔案不是有效的 ZIP。');
+  let n = buf.getUint16(e + 10, true), size = buf.getUint32(e + 12, true), off = buf.getUint32(e + 16, true);
+  if((off === 0xFFFFFFFF || n === 0xFFFF) && e >= 20 && buf.getUint32(e - 20, true) === 0x07064b50){
+    const z64 = Number(buf.getBigUint64(e - 20 + 8, true));
+    const z = new DataView(await file.slice(z64, z64 + 56).arrayBuffer());
+    n = Number(z.getBigUint64(32, true)); size = Number(z.getBigUint64(40, true)); off = Number(z.getBigUint64(48, true));
+  }
+  const cd = new DataView(await file.slice(off, off + size).arrayBuffer());
+  const dec = new TextDecoder(); const out = []; let p = 0;
+  for(let k = 0; k < n && p + 46 <= cd.byteLength; k++){
+    const method = cd.getUint16(p + 10, true);
+    let csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true), lo = cd.getUint32(p + 42, true);
+    const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl));
+    if(csize === 0xFFFFFFFF || usize === 0xFFFFFFFF || lo === 0xFFFFFFFF){
+      let q = p + 46 + nl; const end = q + el;
+      while(q + 4 <= end){ const id = cd.getUint16(q, true), sz = cd.getUint16(q + 2, true);
+        if(id === 1){ let r = q + 4;
+          if(usize === 0xFFFFFFFF){ usize = Number(cd.getBigUint64(r, true)); r += 8; }
+          if(csize === 0xFFFFFFFF){ csize = Number(cd.getBigUint64(r, true)); r += 8; }
+          if(lo === 0xFFFFFFFF){ lo = Number(cd.getBigUint64(r, true)); } }
+        q += 4 + sz; }
+    }
+    if(!name.endsWith('/')) out.push({name, method, csize, usize, off: lo});
+    p += 46 + nl + el + cl;
+  }
+  return out;
+}
+async function entryBlob(file, e, type){
+  if(e.start == null){ const lh = new DataView(await file.slice(e.off, e.off + 30).arrayBuffer()); e.start = e.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true); }
+  const raw = file.slice(e.start, e.start + e.csize, type || '');
+  if(e.method === 0) return raw;
+  if(e.method === 8 && window.DecompressionStream){ const b = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); return type ? new Blob([b], {type}) : b; }
+  throw new Error('不支援的 ZIP 壓縮格式（' + e.method + '）');
+}
+const MIME = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/mp4',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',pdf:'application/pdf'};
+const mimeOf = n => MIME[(n.split('.').pop() || '').toLowerCase()] || '';
+
+/* JavaScript port of build.py's normalisation (keep the two in sync) */
+function normalizeBackup(A, ents){
+  const L = k => Array.isArray(A[k]) ? A[k] : (A[k] && typeof A[k] === 'object' ? Object.values(A[k]) : []);
+  const alive = o => o && o.id && !o.isTrashed && !o.removedTime;
+  const parse = r => { if(r == null) return null; if(typeof r === 'object') return r; const s = String(r); if(s.trim().startsWith('{')){ try{ return JSON.parse(s); }catch(e){} } return s; };
+  const plainOf = d => { if(!d) return ''; if(typeof d === 'string') return d; const out = []; const rec = n => { if(!n || typeof n !== 'object') return; if(n.type === 'text'){ out.push(n.text || ''); return; } if(n.type === 'hard_break'){ out.push('\n'); return; } (n.content || []).forEach(rec); if(/paragraph|heading|list_item|code_block|table_cell|table_header|blockquote/.test(n.type || '')) out.push('\n'); }; rec(d); return out.join('').replace(/\n{2,}/g, '\n').trim(); };
+  const walkDoc = (d, fn) => { const rec = n => { if(!n || typeof n !== 'object') return; fn(n); (n.content || []).forEach(rec); }; rec(d); };
+
+  const boards = {}, cards = {}, files = {}, mediaCards = {};
+  L('whiteBoardList').forEach(b => { if(alive(b)) boards[b.id] = b; });
+  L('cardList').forEach(c => { if(alive(c)) cards[c.id] = c; });
+  L('files').forEach(f => { if(f && f.id) files[f.id] = f; });
+  L('mediaCards').forEach(m => { if(alive(m)) mediaCards[m.id] = m; });
+  const trashedCards = L('cardList').filter(c => c && c.isTrashed).length, trashedBoards = L('whiteBoardList').filter(b => b && b.isTrashed).length;
+
+  const tags = {}; L('tagList').forEach(t => { if(t) tags[t.id] = t.name; });
+  const cardTags = {}; L('cardTagList').forEach(r => { if(tags[r.tagId]) (cardTags[r.cardId] = cardTags[r.cardId] || []).push(tags[r.tagId]); });
+  const props = {}; L('properties').forEach(p => { if(p) props[p.id] = p; });
+  const cardProps = {}; L('objectPropertyRelations').forEach(r => { const p = props[r.propertyId]; if(!p) return; const val = (r.value || {}).value; const opts = ((p.config || {}).options) || []; let label = val, color = null;
+    if(Array.isArray(val)) label = val.map(v => (opts.find(o => o.id === v) || {}).name || v).join('、'); else { const o = opts.find(o => o.id === val); if(o){ label = o.name; color = o.color; } }
+    (cardProps[r.objectId] = cardProps[r.objectId] || []).push({name: p.name, value: label, color}); });
+  const chatMsgs = {}; L('chatMessages').forEach(m => { if(m) chatMsgs[m.id] = m; });
+  const chatElMsgs = {}; L('chatMessage2ChatMessagesElementRelations').forEach(r => { if(chatMsgs[r.chatMessageId]) (chatElMsgs[r.chatMessagesElementId] = chatElMsgs[r.chatMessagesElementId] || []).push(chatMsgs[r.chatMessageId]); });
+
+  const bobj = {}; const add = (kind, o, wid) => { (bobj[wid] = bobj[wid] || []).push([kind, o]); };
+  L('cardInstances').forEach(o => { if(alive(o)) add('card', o, o.whiteboardId); });
+  L('sections').forEach(o => { if(alive(o)) add('section', o, o.whiteboardId); });
+  L('textElements').forEach(o => { if(alive(o)) add('text', o, o.whiteboardId); });
+  L('mediaElements').forEach(o => { if(alive(o)) add('image', o, o.whiteboardId); });
+  L('chatMessagesElements').forEach(o => { if(alive(o)) add('chat', o, o.whiteboardId); });
+  const children = {}, parents = {}, mapRoots = [];
+  L('whiteboardInstances').forEach(o => { if(!alive(o)) return;
+    if(o.containerType === 'whiteboard'){ add('board', o, o.containerId); if(o.whiteboardId !== o.containerId){ (children[o.containerId] = children[o.containerId] || []).push([+o.y || 0, +o.x || 0, o.whiteboardId]); (parents[o.whiteboardId] = parents[o.whiteboardId] || []).push(o.containerId); } }
+    else if(o.containerType === 'map') mapRoots.push([+o.y || 0, +o.x || 0, o.whiteboardId]); });
+  const sortTriples = a => a.sort((p, q) => p[0] - q[0] || p[1] - q[1]).map(t => t[2]);
+  Object.keys(children).forEach(k => children[k] = [...new Set(sortTriples(children[k]))]);
+
+  const docs = {}; Object.values(cards).forEach(c => docs[c.id] = parse(c.content));
+  const refsIn = d => { const s = new Set(); walkDoc(d, n => { const a = n.attrs || {}; if(n.type === 'card' && a.cardId) s.add(a.cardId); if((n.type === 'embed' || n.type === 'mention') && a.objectType === 'note' && a.objectId) s.add(a.objectId); (n.marks || []).forEach(m => { const h = (m.attrs || {}).href || ''; if(m.type === 'link' && h.includes('heptabase')) (h.match(UUID_G) || []).forEach(u => s.add(u)); }); }); return s; };
+
+  // ---- files: Heptabase stores attachments as "<card title>-assets/<name>" and de-duplicates names
+  //      globally ("image.png" -> "image 12.png"), so match on (name without counter, byte size).
+  const normName = n => { n = String(n).normalize('NFC'); const i = n.lastIndexOf('.'); let st = i > 0 ? n.slice(0, i) : n; const ext = i > 0 ? n.slice(i) : ''; return (st.replace(/ \d+$/, '') + ext).toLowerCase(); };
+  const byNS = new Map();
+  ents.forEach(e => { if(/\.md$/i.test(e.name) || /all-data\.json$/i.test(e.name)) return; const k = normName(e.name.split('/').pop()) + '|' + e.usize; if(!byNS.has(k)) byNS.set(k, []); byNS.get(k).push(e); });
+  const assetMap = {}, missing = {}, assetEnt = {};
+  const resolve = (fileId, owner, kind) => { if(!fileId) return null; if(fileId in assetMap) return assetMap[fileId];
+    const f = files[fileId]; let hit = null;
+    if(f && f.name != null && f.size != null){ let c = byNS.get(normName(f.name) + '|' + f.size) || [];
+      if(c.length > 1 && owner){ const own = c.filter(e => e.name.includes('/' + String(owner).replace(/\//g, '!') + '-assets/')); if(own.length) c = own; }
+      hit = c[0] || null; }
+    if(!hit){ missing[fileId] = {name: (f && f.name) || fileId, type: (f && f.type) || kind || 'file', size: f && f.size}; assetMap[fileId] = null; return null; }
+    assetEnt[fileId] = hit; assetMap[fileId] = fileId; return fileId; };
+  const nodeTypes = {}, markTypes = {};
+  const scan = (d, owner) => walkDoc(d, n => { nodeTypes[n.type] = (nodeTypes[n.type] || 0) + 1; (n.marks || []).forEach(m => markTypes[m.type] = (markTypes[m.type] || 0) + 1);
+    const a = n.attrs || {}; if(/^(image|video|file|audio)$/.test(n.type) && a.fileId) resolve(a.fileId, owner, n.type);
+    if(n.type === 'embed' && (a.objectType === 'image' || a.objectType === 'video')){ const mc = mediaCards[a.objectId]; if(mc && mc.fileId) resolve(mc.fileId, null, a.objectType); else if(files[a.objectId]) resolve(a.objectId, null, a.objectType); } });
+  const media = {};
+  const noteMedia = d => walkDoc(d, n => { const a = n.attrs || {}; if(n.type === 'embed' && (a.objectType === 'image' || a.objectType === 'video')){ const mc = mediaCards[a.objectId]; if(mc) media[a.objectId] = {title: mc.title, type: mc.type, fileId: mc.fileId, link: mc.link}; else if(files[a.objectId]) media[a.objectId] = {title: files[a.objectId].name, type: a.objectType, fileId: a.objectId}; } });
+
+  const outCards = {};
+  Object.values(cards).forEach(c => { const d = docs[c.id]; scan(d, c.title); noteMedia(d);
+    outCards[c.id] = {id: c.id, title: c.title || '', doc: d, text: plainOf(d).slice(0, 20000), created: c.createdTime, edited: c.lastEditedTime,
+      boards: [], links: [...refsIn(d)].filter(r => cards[r] && r !== c.id).sort(), backlinks: [], tags: cardTags[c.id] || [], props: cardProps[c.id] || []}; });
+  Object.values(outCards).forEach(oc => oc.links.forEach(r => { if(outCards[r] && !outCards[r].backlinks.includes(oc.id)) outCards[r].backlinks.push(oc.id); }));
+
+  const outBoards = {}; const issues = {}; const bump = k => issues[k] = (issues[k] || 0) + 1;
+  Object.values(boards).forEach(b => { const objs = [], ids = new Set();
+    (bobj[b.id] || []).forEach(([kind, o]) => {
+      const base = {id: o.id, type: kind, x: +o.x || 0, y: +o.y || 0, w: +o.width || null, h: +o.height || null, color: o.color};
+      if(kind === 'card'){ if(!outCards[o.cardId]){ bump('白板上的卡片實例指向已刪除的卡片'); return; } base.ref = o.cardId;
+        if(o.isFolded){ base.folded = true; base.fh = (+o.foldedHeight > 0) ? +o.foldedHeight : 62; }
+        if(!outCards[o.cardId].boards.includes(b.id)) outCards[o.cardId].boards.push(b.id); }
+      else if(kind === 'section') base.title = o.title || '';
+      else if(kind === 'text'){ base.doc = parse(o.content); scan(base.doc); }
+      else if(kind === 'image'){ base.src = resolve(o.fileId, b.name, o.type || 'image'); base.name = (files[o.fileId] || {}).name; base.mtype = o.type; if(!base.src) base.missing = base.name || o.fileId; }
+      else if(kind === 'board'){ base.ref = o.whiteboardId; if(!boards[base.ref]){ bump('嵌入的子白板已刪除'); return; } }
+      else if(kind === 'chat'){ base.msgs = (chatElMsgs[o.id] || []).slice().sort((p, q) => String(p.createdTime).localeCompare(String(q.createdTime))).map(m => ({doc: parse(m.content), model: m.aiModelDisplayName, time: m.createdTime})); base.msgs.forEach(m => scan(m.doc)); }
+      objs.push(base); ids.add(o.id); });
+    const edges = [];
+    L('connections').forEach(e => { if(!alive(e) || e.whiteboardId !== b.id) return; if(!ids.has(e.beginId) || !ids.has(e.endId)){ bump('連線的端點物件不在白板上'); return; }
+      edges.push({id: e.id, from: e.beginId, to: e.endId, shape: e.type || 'elbow', color: e.color, style: e.lineStyle, width: e.lineThickness, fromSide: e.beginPos, toSide: e.endPos,
+        startArrow: (e.beginStyle || 'none') !== 'none', endArrow: (e.endStyle || 'none') !== 'none', points: (e.controlPoints || []).filter(p => p && typeof p === 'object').map(p => ({x: p.x, y: p.y, dir: p.direction})), label: plainOf(parse(e.description)) || null}); });
+    outBoards[b.id] = {id: b.id, name: b.name || '未命名白板', objects: objs, edges, parents: (parents[b.id] || []).filter(p => boards[p]), children: (children[b.id] || []).filter(c => boards[c]), created: b.createdTime, edited: b.lastEditedTime}; });
+
+  const ordered = sortTriples(mapRoots).filter(c => outBoards[c] && !outBoards[c].parents.length);
+  const rest = Object.keys(outBoards).filter(b => !outBoards[b].parents.length && !ordered.includes(b)).sort((p, q) => outBoards[p].name.localeCompare(outBoards[q].name));
+  const roots = [...new Set([...ordered, ...rest])];
+  const cnt = k => Object.values(outBoards).reduce((s, b) => s + b.objects.filter(o => o.type === k).length, 0);
+  const assetsFound = Object.values(assetMap).filter(Boolean).length;
+  const counts = [['白板', Object.keys(boards).length, Object.keys(outBoards).length], ['卡片（卡片庫）', Object.keys(cards).length, Object.keys(outCards).length],
+    ['白板上的卡片', cnt('card'), cnt('card')], ['Section 區塊', cnt('section'), cnt('section')], ['連線', L('connections').filter(e => alive(e) && boards[e.whiteboardId]).length, Object.values(outBoards).reduce((s, b) => s + b.edges.length, 0)],
+    ['圖片／影片／附件檔', Object.keys(assetMap).length, assetsFound]].map(([label, source, output]) => ({label, source, output, ok: source === output}));
+  const issueList = [];
+  const miss = Object.values(missing);
+  if(miss.length) issueList.push('備份中沒有附上的檔案 ' + miss.length + ' 個' + (assetsFound === 0 ? '（這份匯出沒有勾選 Include files and images）' : '') + '：' + miss.slice(0, 30).map(m => m.name).join('、') + (miss.length > 30 ? '…' : ''));
+  Object.entries(issues).forEach(([k, n]) => issueList.push(k + '：' + n + '（已略過）'));
+  const ws = L('workspaces')[0] || {};
+  const home = roots.find(r => /學習地圖/.test(outBoards[r].name)) || roots[0] || null;
+  return {data: {meta: {title: (ws.name || 'Heptabase') + ' 離線白板', workspace: ws.name, source: 'Heptabase 備份（直接讀取 ZIP）', exportedAt: null, builtAt: new Date().toISOString(), heptabaseVersion: A.VERSION, generator: 'Heptabase Offline Viewer 1.0（瀏覽器內轉換）', home},
+    boards: outBoards, roots, cards: outCards, media, assets: {}, missing,
+    report: {counts, issues: issueList, notes: [(trashedCards || trashedBoards) ? '垃圾桶中的 ' + trashedCards + ' 張卡片、' + trashedBoards + ' 張白板依原樣排除' : ''].filter(Boolean), nodeTypes, markTypes}}, assetEnt};
+}
+
+function showDrop(on, msg){
+  const d = $('#drop'); d.classList.toggle('show', !!on);
+  if(msg != null) $('#drop-msg').innerHTML = msg;
+  $('#drop-close').hidden = !Object.keys(D.boards).length;
+}
+function dropProgress(p, text){ $('#drop').classList.toggle('busy', p != null); $('#drop .bar i').style.width = Math.round((p || 0) * 100) + '%'; if(text) $('#drop-msg').textContent = text; }
+
+async function loadZip(file){
+  try{
+    showDrop(true); dropProgress(0.02, '讀取 ZIP 目錄…');
+    const ents = await readZipDir(file);
+    const ad = ents.filter(e => /(^|\/)all-data\.json$/i.test(e.name)).sort((a, b) => b.usize - a.usize)[0];
+    if(!ad) throw new Error('ZIP 裡找不到 All-Data.json。請用 Heptabase 的 Settings → Backup → Export now 匯出。');
+    dropProgress(0.1, '解析 All-Data.json…');
+    const A = JSON.parse(await (await entryBlob(file, ad)).text());
+    dropProgress(0.3, '重建白板與卡片…');
+    const {data, assetEnt} = normalizeBackup(A, ents);
+    const ids = Object.keys(assetEnt); const urls = {};
+    for(let i = 0; i < ids.length; i++){
+      const e = assetEnt[ids[i]]; urls[ids[i]] = URL.createObjectURL(await entryBlob(file, e, mimeOf(e.name)));
+      if(i % 20 === 0) dropProgress(0.3 + 0.65 * i / Math.max(1, ids.length), '載入圖片與附件 ' + i + '／' + ids.length + '…');
+    }
+    data.assets = urls;
+    LIVE = {file, assetEnt, name: file.name};
+    setData(data); location.hash = ''; dropProgress(null); showDrop(false); boot();
+    const miss = Object.keys(data.missing).length;
+    toast('已載入 ' + Object.keys(data.boards).length + ' 張白板、' + Object.keys(data.cards).length + ' 張卡片、' + ids.length + ' 個檔案' + (miss ? '；' + miss + ' 個檔案不在備份裡（詳見轉換報告）' : '') + '。');
+  }catch(err){
+    dropProgress(null); showDrop(true, '⚠︎ ' + esc(err.message || String(err)));
+  }
+}
+function toast(t){ const h = $('#hint'); h.textContent = t; h.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => h.classList.remove('show'), 6500); }
+
+/* save the currently loaded backup as a self-contained offline folder (Chrome / Edge) */
+async function saveFolder(){
+  if(!LIVE) return;
+  if(!window.showDirectoryPicker){ toast('這個瀏覽器不支援直接寫入資料夾，請改用 Chrome 或 Edge。'); return; }
+  let root;
+  try{ root = await window.showDirectoryPicker({mode: 'readwrite', id: 'heptabase-offline'}); }catch(e){ return; }
+  try{
+    showDrop(true); dropProgress(0.01, '建立資料夾…');
+    const stamp = new Date().toISOString().slice(0, 10);
+    const out = await root.getDirectoryHandle(((D.meta.workspace || 'Heptabase') + ' 離線白板 ' + stamp).replace(/[\\/:*?"<>|]/g, '-'), {create: true});
+    const ad = await out.getDirectoryHandle('assets', {create: true});
+    const paths = {}, done = new Map(); const ids = Object.keys(LIVE.assetEnt);
+    const h8 = s => { let h = 2166136261; for(const ch of s){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); };
+    for(let i = 0; i < ids.length; i++){
+      const e = LIVE.assetEnt[ids[i]];
+      if(!done.has(e.name)){
+        const base = e.name.split('/').pop(); const dot = base.lastIndexOf('.');
+        const nm = h8(e.name) + '-' + (dot > 0 ? base.slice(0, dot) : base).normalize('NFKC').replace(/[\\/:*?"<>|#%&{}$!'@+`=\s]+/g, '-').slice(0, 40) + (dot > 0 ? base.slice(dot).toLowerCase() : '');
+        const fh = await ad.getFileHandle(nm, {create: true}); const w = await fh.createWritable(); await w.write(await entryBlob(LIVE.file, e, mimeOf(e.name))); await w.close();
+        done.set(e.name, 'assets/' + nm);
+      }
+      paths[ids[i]] = done.get(e.name);
+      if(i % 10 === 0) dropProgress(0.05 + 0.85 * i / Math.max(1, ids.length), '寫入檔案 ' + i + '／' + ids.length + '…');
+    }
+    const data = Object.assign({}, D, {assets: paths, meta: Object.assign({}, D.meta, {source: LIVE.name, generator: 'Heptabase Offline Viewer 1.0'})});
+    const wr = async (name, text) => { const fh = await out.getFileHandle(name, {create: true}); const w = await fh.createWritable(); await w.write(new Blob([text], {type: 'text/plain;charset=utf-8'})); await w.close(); };
+    dropProgress(0.93, '寫入 data.js…');
+    await wr('data.js', 'window.HEPTA=' + JSON.stringify(data) + ';\n');
+    const html = PRISTINE.replace(/<script>window\.HEPTA=[\s\S]*?<\/script>/, '<script src="data.js"><\/script>').replace(/<html([^>]*) data-theme="[^"]*"/, '<html$1 data-theme="' + (document.documentElement.getAttribute('data-theme') || 'dark') + '"');
+    await wr('index.html', html.includes('src="data.js"') ? html : html.replace('</body>', '<script src="data.js"><\/script></body>'));
+    dropProgress(null); showDrop(false);
+    toast('完成：已寫入 index.html、data.js 與 ' + done.size + ' 個檔案。之後直接雙擊那個資料夾裡的 index.html 就能開。');
+  }catch(err){ dropProgress(null); showDrop(true, '⚠︎ 寫入失敗：' + esc(err.message || String(err))); }
+}
+
+/* wiring */
+(function(){
+  const input = $('#zipinput');
+  input.addEventListener('change', () => { if(input.files[0]) loadZip(input.files[0]); input.value = ''; });
+  $('#sb-open').addEventListener('click', () => input.click());
+  $('#drop-pick').addEventListener('click', () => input.click());
+  $('#drop-close').addEventListener('click', () => showDrop(false));
+  $('#sb-save').addEventListener('click', saveFolder);
+  let depth = 0;
+  window.addEventListener('dragenter', e => { if([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')){ depth++; showDrop(true); } });
+  window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if(!depth && Object.keys(D.boards).length && !$('#drop').classList.contains('busy')) showDrop(false); });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); depth = 0; const f = [...(e.dataTransfer.files || [])].find(f => /\.zip$/i.test(f.name)); if(f) loadZip(f); else showDrop(true, '請拖入 Heptabase 匯出的 .zip 檔'); });
+})();
+
+buildIndex(); boot();
+window.__HV = {S, go, renderDoc, fit, unsupportedSeen, get D(){return D}, loadZip};
+})();
+
+</script>
+</body>
+</html>
