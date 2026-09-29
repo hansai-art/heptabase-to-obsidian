@@ -5,14 +5,14 @@ Heptabase Offline Viewer builder
 Heptabase 官方備份（Settings > Backup > Export now，勾選 Include files and images）
 → 可離線開啟的 HTML 白板檢視器。
 
-  python build.py --src <備份資料夾或 .zip> --out <輸出資料夾>
-                  [--board "白板名稱關鍵字" ...] [--title "標題"] [--theme dark|light]
+  python build_viewer.py --src <備份資料夾或 .zip> --out <輸出資料夾>
+                  [--board 關鍵字 ...] [--exclude-board 關鍵字 ...] [--title "標題"] [--theme dark|light]
                   [--single-file] [--inspect]
 
 設計原則
 - 卡片內容保留 Heptabase 原生 ProseMirror JSON，不轉成 Markdown，由檢視器在瀏覽器端渲染。
 - 每一個來源物件都要對到輸出，或明列在轉換報告；不做靜默刪除。
-- 輸出完全離線：index.html + data.js + assets/，雙擊 index.html 即可開啟（file:// 可用）。
+- 輸出完全離線：index.html + data.js + assets/（檔名與位置可用參數調整），雙擊 HTML 即可開啟（file:// 可用）。
 """
 import argparse, json, os, re, shutil, sys, zipfile, hashlib, unicodedata, datetime, tempfile
 from collections import Counter, defaultdict
@@ -124,6 +124,7 @@ def make_parser():
     ap.add_argument('--src', default=None)
     ap.add_argument('--out', required=True)
     ap.add_argument('--board', action='append', default=[], help='只輸出名稱含此關鍵字的白板（含子白板），可重複')
+    ap.add_argument('--exclude-board', action='append', default=[], help='不輸出名稱含此關鍵字的白板（含子白板），可重複')
     ap.add_argument('--title', default=None)
     ap.add_argument('--theme', default='dark')
     ap.add_argument('--single-file', action='store_true')
@@ -177,9 +178,9 @@ def run(args):
     if args.inspect:
         wb = [b.get('name') for b in as_list(A.get('whiteBoardList')) if isinstance(b, dict) and not b.get('isTrashed')]
         imgs = sum(1 for k in src.entries if not k.lower().endswith(('.md', '.json')))
-        print(json.dumps({'whiteboards': wb, 'cards': sum(1 for c in as_list(A.get('cardList')) if isinstance(c, dict) and not c.get('isTrashed')),
+        print(json.dumps({'cards': sum(1 for c in as_list(A.get('cardList')) if isinstance(c, dict) and not c.get('isTrashed')),
                           'files_in_backup': imgs, 'files_referenced': len(as_list(A.get('files'))),
-                          'discovery': discovery}, ensure_ascii=False, indent=1)); return
+                          'whiteboards': wb, 'discovery': discovery}, ensure_ascii=False, indent=1)); return
 
     L = lambda k: as_list(A.get(k))
     alive = lambda o: isinstance(o, dict) and o.get('id') and not o.get('isTrashed') and not o.get('removedTime')
@@ -262,6 +263,15 @@ def run(args):
             b = stack.pop()
             if b in selected or b not in boards: continue
             selected.add(b); stack.extend(children.get(b, []))
+    excluded = set()
+    if args.exclude_board:
+        stack = [bid for bid, b in boards.items() if any(k.lower() in (b.get('name') or '').lower() for k in args.exclude_board)]
+        if not stack: raise SystemExit('找不到名稱含 %s 的白板可以排除' % args.exclude_board)
+        while stack:
+            b = stack.pop()
+            if b in excluded or b not in boards: continue
+            excluded.add(b); stack.extend(children.get(b, []))
+        selected -= excluded
     log('白板：輸出 %d／全庫 %d' % (len(selected), len(boards)))
 
     docs = {cid: parse_doc(c.get('content')) for cid, c in cards.items()}
@@ -279,8 +289,12 @@ def run(args):
         walk(doc, fn); return out
 
     on_boards = {o['cardId'] for bid in selected for k, o in bobj.get(bid, []) if k == 'card' and o.get('cardId') in cards}
-    if args.board:
-        included, frontier = set(on_boards), list(on_boards)
+    if args.board or excluded:
+        base = set(on_boards)
+        if not args.board:   # 排除模式：沒放上任何白板的卡片照樣要搬
+            on_any = {o.get('cardId') for lst in bobj.values() for k, o in lst if k == 'card'}
+            base |= {c for c in cards if c not in on_any}
+        included, frontier = set(base), list(base)
         while frontier:
             cid = frontier.pop()
             for r in refs_in(docs.get(cid)):
@@ -458,7 +472,7 @@ def run(args):
                 n += 1
         return n
     rows = [
-        ('白板', len(selected) if args.board else len(boards), len(out_boards)),
+        ('白板', len(selected) if (args.board or excluded) else len(boards), len(out_boards)),
         ('卡片（卡片庫）', len(included), len(out_cards)),
         ('白板上的卡片', src_cnt('card'), cnt('card')),
         ('Section 區塊', src_cnt('section'), cnt('section')),
@@ -489,7 +503,11 @@ def run(args):
     for k, n in other_kinds.items(): issues.append('白板上的「%s」物件 %d 個尚未繪製' % (k, n))
     notes = []
     if trashed_cards or trashed_boards: notes.append('垃圾桶中的 %d 張卡片、%d 張白板依原樣排除' % (trashed_cards, trashed_boards))
-    if media_cards: notes.append('影片卡 %d 張、PDF 卡 %d 張不在任何白板上，保留在原始備份' % (len(media_cards), len(pdf_cards)))
+    if excluded:
+        notes.append('依設定排除白板 %d 張（含子白板）：%s；只出現在這些白板上、也沒被其他卡片引用的卡片 %d 張沒有輸出'
+                     % (len(excluded), '、'.join(sorted(boards[b].get('name') or '' for b in excluded)), len(cards) - len(included)))
+    if media_cards: notes.append('影片卡 %d 張不在白板檢視範圍，保留在原始備份' % len(media_cards))
+    if pdf_cards: notes.append('PDF 卡 %d 張不在白板檢視範圍，保留在原始備份' % len(pdf_cards))
     if L('journalList'): notes.append('日誌 %d 篇未放入白板檢視' % len(L('journalList')))
     if L('insights'): notes.append('AI Insight %d 則未顯示（保留在原始備份）' % len(L('insights')))
 
@@ -542,13 +560,12 @@ def run(args):
     rp = os.path.join(args.out, args.report_path)
     os.makedirs(os.path.dirname(rp) or '.', exist_ok=True)
     with open(rp, 'w', encoding='utf-8') as f: f.write('\n'.join(lines) + '\n')
-    return data
-
     log('輸出：%s' % args.out)
     log('  白板 %d、卡片 %d、檔案 %d 個（%.1f MB）、缺少 %d 個' % (len(out_boards), len(out_cards), len(copied), bytes_out / 1e6, len(missing)))
     for c in counts: log('  %s %s：%s → %s' % ('✓' if c['ok'] else '⚠︎', c['label'], c['source'], c['output']))
     for i in issues: log('  ⚠︎', i[:300])
     for i in notes: log('  ·', i)
+    return data
 
 if __name__ == '__main__':
     main()

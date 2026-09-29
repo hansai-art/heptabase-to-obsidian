@@ -45,6 +45,8 @@ def main():
     ap.add_argument('--extra-assets', default=None, help='另一份含圖片的備份，只用來補圖片')
     a = ap.parse_args()
 
+    if os.path.exists(a.out) and not os.path.isdir(a.out):
+        sys.exit('✗「%s」是一個檔案，請指定一個新的資料夾名稱。' % a.out)
     if os.path.exists(a.out) and os.listdir(a.out):
         sys.exit('✗ 輸出資料夾「%s」已經有東西了。為了不覆蓋你的資料，請指定一個新的資料夾。' % a.out)
     os.makedirs(a.out, exist_ok=True)
@@ -54,12 +56,13 @@ def main():
                                                 '--html-name', HTML, '--data-path', 'assets/viewer/data.js',
                                                 '--report-path', '_搬家紀錄/白板轉換報告.md']
                                                + sum([['--board', b] for b in a.board], [])
+                                               + sum([['--exclude-board', b] for b in a.exclude_board], [])
                                                + (['--title', a.title] if a.title else [])
                                                + (['--extra-assets', a.extra_assets] if a.extra_assets else []))
     data = build_viewer.run(va)
 
     print('② 轉成 Obsidian Markdown…')
-    s = to_obsidian.convert(data, a.out, a.exclude_board, HTML)
+    s = to_obsidian.convert(data, a.out, [], HTML)   # 排除已在上一步處理
 
     print('③ 驗收連結、圖片與檔名…')
     problems, stats, n = verify.check(a.out)
@@ -67,7 +70,9 @@ def main():
     print()
     print('搬家完成：%s' % os.path.abspath(a.out))
     print('  白板 %d／%d 張，卡片 %d／%d 張，圖片與附件 %d 個' % (s['boards'], s['source_boards'], s['cards'], s['source_cards'], s['assets']))
-    if s['missing_files']:
+    if s['missing_files'] and s['assets'] == 0:
+        print('  ⚠ 這份備份沒有包含任何圖片：請到 Heptabase 的 Settings → Backup → Export now 重新匯出，並勾選 Include files and images')
+    elif s['missing_files']:
         print('  ⚠ 備份裡缺少 %d 個檔案（清單在 _搬家紀錄/搬家報告.md）' % s['missing_files'])
     if s['unknown_formats']:
         print('  ⚠ 有沒有對應的內容格式，已用純文字保留：%s' % '、'.join(s['unknown_formats']))

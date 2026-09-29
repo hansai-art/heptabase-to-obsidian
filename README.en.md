@@ -6,7 +6,7 @@ Move your Heptabase whiteboards, cards and images to Obsidian in one go, and pre
 
 ![Drag a Heptabase backup into the browser and the whiteboards, cards and images show up](docs/images/demo.gif)
 
-I (Hans Lin) built this while moving an online course out of Heptabase: 4 whiteboards, 181 cards, 371 images. Every problem I hit along the way is handled in the code and written up in [docs/pitfalls.md](docs/pitfalls.md) (Traditional Chinese), so that you can get it right the first time.
+I (Hans Lin) built this while moving an online course out of Heptabase. The whole workspace had 19 whiteboards, 181 cards and 371 images and attachments; the course itself was 4 whiteboards and 72 cards. Every problem I hit along the way is handled in the code and written up in [docs/pitfalls.md](docs/pitfalls.md) (Traditional Chinese), so that you can get it right the first time.
 
 > [!TIP]
 > **Just want to look at your whiteboards?** Download [`tools/Heptabase離線白板檢視器.html`](tools/Heptabase離線白板檢視器.html), open it in a browser and drop your Heptabase backup zip onto it. Everything is read locally; nothing is uploaded.
@@ -59,7 +59,7 @@ Three rules:
    python3 scripts/migrate.py ~/Downloads/Heptabase-Data-Backup-XXXX.zip ~/Desktop/heptabase-export
    ```
 
-   Options: `--board KEYWORD` to move only matching whiteboards (and their sub-whiteboards), `--exclude-board KEYWORD` to skip some (for example Heptabase's built-in tutorial board), `--theme light`, `--title TITLE`.
+   Options: `--board KEYWORD` to move only matching whiteboards (and their sub-whiteboards), `--exclude-board KEYWORD` to skip some, including their sub-whiteboards (for example Heptabase's built-in tutorial board), `--theme light`, `--title TITLE`.
 4. **Read the report** in `_搬家紀錄/搬家報告.md`. The two count columns should match; anything that doesn't is explained.
 5. **Open it in Obsidian**: drag the folder into your vault, or use *Open folder as vault*. Start from `0-總覽.md`.
 6. **Cross-platform check** (optional): `python3 scripts/verify.py <output>` checks every link, image, filename encoding, Windows-illegal characters and path length.
@@ -87,7 +87,7 @@ The steps Claude follows are in [SKILL.md](SKILL.md).
 | Backup exported without images | Every image is empty after the move | Detected up front; the report says so explicitly |
 | Using only the Markdown export | Whiteboard positions, sections and connections are gone | Reads `All-Data.json`, which has every object's coordinates |
 | Unzipping on Windows | Long card titles make extraction fail | Reads the zip directly |
-| Duplicate image names | The backup renames `image.png` to `image 1.png`; images land on the wrong card | Matches by file ID, name and size |
+| Duplicate image names | The backup renames `image.png` to `image 1.png`; images land on the wrong card | Matches by file ID first, then name plus file size |
 | NFD vs NFC filenames | Images break after syncing between Mac and Windows | All filenames normalised to NFC |
 | `/ : ? *` in titles | Files can't be created on Windows | Replaced with full-width look-alikes; note titles unchanged |
 | Opening the HTML by double-click | Browsers block reading a local JSON file; blank page | Data is shipped as a `.js` file loaded by `<script>` |

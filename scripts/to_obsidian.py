@@ -37,7 +37,7 @@ def norm_ws(s):
 
 
 def safe_name(s, maxlen=60):
-    """回傳 (安全檔名, 是否有改動)。"""
+    """回傳（安全檔名，是否有改動）。"""
     orig = norm_ws(nfc(s))
     x = ''.join(FW.get(ch, ch) for ch in orig)
     x = re.sub(r'[\x00-\x1f​﻿]', '', x)
@@ -99,7 +99,7 @@ def convert(D, out, exclude=(), viewer_html='0-開啟白板.html'):
             renamed.append((norm_ws(title) or '（無標題）', name))
         return (folder + '/' + name) if folder else name
 
-    used.update({ROOT_NOTE.lower(), ORPHAN_NAME.lower(), '搬家報告'})
+    used.update({ROOT_NOTE.lower(), ORPHAN_NAME.lower(), '搬家報告', '白板轉換報告'})
     excluded_boards = {bid for bid, b in B.items() if any(k.lower() in (b.get('name') or '').lower() for k in exclude)}
 
     # ---------------------------------------------------------------- board folders
@@ -380,8 +380,9 @@ def convert(D, out, exclude=(), viewer_html='0-開啟白板.html'):
     notes = []
     if unknown:
         notes.append('有 %d 種內容格式沒有對應的 Markdown，已經用純文字保留：%s' % (len(unknown), '、'.join(unknown)))
+    notes += ((D.get('report') or {}).get('issues') or [])
     if MISSING:
-        notes.append('有 %d 個檔案不在備份裡，筆記中會出現黃色警告框標示原本的位置' % len(MISSING))
+        notes.append('筆記裡會用警告框標出這 %d 個缺少的檔案原本的位置' % len(MISSING))
     if skipped_excluded:
         notes.append('被排除的白板上有 %d 張卡片沒有搬（原始資料仍在 Heptabase 備份裡）' % len(skipped_excluded))
     rep += ['- ' + n for n in notes] or ['- 沒有需要處理的項目']
