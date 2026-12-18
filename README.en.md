@@ -112,4 +112,6 @@ After the move I packaged the course into a folder with just one HTML and one Ma
 
 ## License
 
-MIT. Author: [Hans Lin (林思翰)](https://github.com/hansai-art)
+MIT.
+
+**Author** Hans Lin (林思翰), AI director and developer, creator of AITerms.tw and key contributor to Taiwan.md. [About](https://www.techhanlin.tw/about-en/)
