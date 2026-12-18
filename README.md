@@ -295,6 +295,6 @@ MIT License，歡迎自由使用、修改、分享。
 
 如果這個工具幫你搬家成功，歡迎在 Issue 分享你的經驗，或把你踩到的新坑告訴我，讓下一個人更順利。
 
-**作者** 林思翰 Hans Lin，AI 導演與開發者，AITerms.tw 開發者，Taiwan.md 主要貢獻者。[完整經歷](https://www.techhanlin.tw/about/)
+**作者** 林思翰 Hans Lin，AI 導演與開發者，AITerms.tw 開發者，Taiwan.md 貢獻者。[完整經歷](https://www.techhanlin.tw/about/)
 
 教學文章：[我把 Heptabase 搬到 Obsidian，連白板、卡片和圖片一起留下來](https://www.techhanlin.tw/heptabase-to-obsidian-migration-tool/)
